@@ -10,9 +10,14 @@ import { APP } from "../config.js";
 
 export const KINDS = {
   explosion: { label: "Explosion / detonation" },
+  unexploded_ordnance: { label: "Unexploded ordnance / bomb disposal" },
   chemical_release: { label: "Chemical release" },
   hazmat: { label: "Hazmat incident" },
+  pipeline_rupture: { label: "Pipeline rupture / gas leak" },
+  train_derailment: { label: "Train derailment" },
   industrial_fire: { label: "Industrial fire" },
+  water_system_failure: { label: "Water system failure" },
+  radiological: { label: "Radiological incident" },
   military_operation: { label: "Military operation" },
   other: { label: "Unusual activity" },
 };

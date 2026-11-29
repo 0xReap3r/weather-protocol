@@ -128,7 +128,7 @@ $$;
 -- drawn from), so it's stored plainly rather than snapped to a privacy hexagon.
 create table if not exists public.incidents (
   id            uuid primary key default gen_random_uuid(),
-  kind          text not null check (kind in ('explosion', 'chemical_release', 'hazmat', 'industrial_fire', 'military_operation', 'other')),
+  kind          text not null check (kind in ('explosion', 'unexploded_ordnance', 'chemical_release', 'hazmat', 'pipeline_rupture', 'train_derailment', 'industrial_fire', 'water_system_failure', 'radiological', 'military_operation', 'other')),
   title         text not null check (char_length(title) between 1 and 140),
   description   text not null default '' check (char_length(description) <= 2000),
   source_url    text,
