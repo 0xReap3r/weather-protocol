@@ -74,6 +74,16 @@ export async function runHealth(env) {
     } catch (_) {
       results.push({ name: "Neighbor reports (Supabase)", powers: "Reports, Roads to avoid", ok: false, detail: "Unreachable", ms: Date.now() - t0 });
     }
+    const t1 = Date.now();
+    try {
+      const r = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/incidents_cleanup`, {
+        method: "POST", body: "{}",
+        headers: { apikey: env.SUPABASE_ANON_KEY, Authorization: `Bearer ${env.SUPABASE_ANON_KEY}`, "Content-Type": "application/json" },
+      });
+      results.push({ name: "Unusual activity (Supabase)", powers: "Unusual activity layer", ok: r.ok, detail: r.ok ? null : `HTTP ${r.status}`, ms: Date.now() - t1 });
+    } catch (_) {
+      results.push({ name: "Unusual activity (Supabase)", powers: "Unusual activity layer", ok: false, detail: "Unreachable", ms: Date.now() - t1 });
+    }
   }
   await env.DB.batch(results.map((x) => env.DB.prepare(`INSERT INTO health (source, powers, ok, detail, ms, at, last_ok) VALUES (?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(source) DO UPDATE SET powers = excluded.powers, ok = excluded.ok, detail = excluded.detail, ms = excluded.ms, at = excluded.at,

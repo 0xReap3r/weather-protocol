@@ -277,6 +277,26 @@ export const ES = {
   "No update from crews in over 3 days, so this may be out of date (often a fire that is out but not yet closed).":
     "Los equipos no han actualizado en más de 3 días, así que puede estar desactualizado (a menudo es un incendio apagado que aún no se ha cerrado).",
   "Bigger flame, bigger fire. Tap for acres and containment.": "Llama más grande, incendio más grande. Toque para ver acres y contención.",
+
+  // ---------- Unusual activity ----------
+  "Unusual activity": "Actividad inusual",
+  "One-off hazards that don't come from a weather feed — an explosion, chemical release, hazmat incident or industrial fire — added by hand once there's an official announcement, with a rough downwind wedge from current wind. Not an automated feed, and the wedge isn't a safety boundary.":
+    "Peligros puntuales que no vienen de una fuente meteorológica —una explosión, un escape químico, un incidente con materiales peligrosos o un incendio industrial— agregados a mano tras un anuncio oficial, con una cuña aproximada a favor del viento según el viento actual. No es una fuente automática, y la cuña no es un límite de seguridad.",
+  "Admin-verified reports": "Reportes verificados por el administrador",
+  "Unusual activity nearby": "Actividad inusual cerca",
+  "Explosion / detonation": "Explosión / detonación", "Chemical release": "Escape químico", "Hazmat incident": "Incidente con materiales peligrosos",
+  "Industrial fire": "Incendio industrial", "Military operation": "Operación militar",
+  "Couldn't load right now.": "No se pudo cargar ahora.",
+  "No unusual activity reported right now": "No hay actividad inusual reportada ahora",
+  "{0} active incident in Texas": "{0} incidente activo en Texas", "{0} active incidents in Texas": "{0} incidentes activos en Texas",
+  "Added by hand once there's an official announcement — not an automated feed. The shaded wedge is a rough downwind guess from current wind, not a real dispersion model or a safety boundary.":
+    "Agregado a mano tras un anuncio oficial, no es una fuente automática. La cuña sombreada es una estimación aproximada a favor del viento según el viento actual, no un modelo real de dispersión ni un límite de seguridad.",
+  "Added by hand after a real official announcement; this layer has no automated feed.": "Agregado a mano tras un anuncio oficial real; esta capa no tiene fuente automática.",
+  "Wind data isn't available for this spot right now, so no downwind projection is shown.": "No hay datos de viento disponibles para este lugar ahora, así que no se muestra una proyección a favor del viento.",
+  "This is a rough wind-driven guess, not a real dispersion model (no release rate or atmospheric stability) and not a safety boundary.":
+    "Esta es una estimación aproximada basada en el viento, no un modelo real de dispersión (sin tasa de liberación ni estabilidad atmosférica) y no un límite de seguridad.",
+  "Follow evacuation, shelter-in-place or other guidance from local officials and emergency management — this map doesn't replace that. In danger now? Call":
+    "Siga las órdenes de evacuación, refugio en el lugar u otras indicaciones de las autoridades locales y de manejo de emergencias; este mapa no las reemplaza. ¿En peligro ahora? Llame al",
   "Prescribed fire set on purpose by land managers. Expect smoke nearby.": "Fuego prescrito que hacen a propósito los administradores de tierras. Puede haber humo cerca.",
   "Where crews last mapped the fire; it can move": "Donde los equipos mapearon el incendio por última vez; puede moverse",
   "County where outdoor burning is banned (Texas A&M Forest Service)": "Condado donde se prohíben las quemas al aire libre (Servicio Forestal de Texas A&M)",

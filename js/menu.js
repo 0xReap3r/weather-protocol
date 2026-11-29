@@ -10,7 +10,7 @@ const MODE_KEY = "stormline.viewMode.v1";
 
 // Layer sets for "Show me". Grid isn't live yet, so presets leave it alone.
 export const PRESETS = [
-  { id: "all", label: "Everything", note: "All official layers and neighbor reports", layers: ["alerts", "rivers", "rain", "storms", "reports"] },
+  { id: "all", label: "Everything", note: "All official layers, unusual activity and neighbor reports", layers: ["alerts", "rivers", "rain", "storms", "incidents", "reports"] },
   { id: "flood", label: "Flooding", note: "Warnings, rivers, radar, flood zones, reports", layers: ["alerts", "rivers", "rain", "zones", "reports", "satflood", "raintotal", "lakes"] },
   { id: "storms", label: "Tornadoes and storms", note: "Warnings, storm outlook, radar, storm shape, hail and damage reports", layers: ["alerts", "storms", "rain", "stormcells", "reports"] },
   { id: "hurricane", label: "Hurricanes", note: "Storm cone, coastal warnings, evacuation routes, rivers, radar", layers: ["alerts", "tropical", "rivers", "rain", "reports", "lakes"] },
@@ -89,7 +89,7 @@ export function initMenu({ appName, getLayerState, applyPreset, actions, getFeed
 
   function activePreset() {
     const st = getLayerState();
-    return PRESETS.find((p) => ["alerts", "rivers", "rain", "storms", "zones", "transit", "reports", "satflood", "raintotal", "tropical", "fires", "lakes", "mesodiscussion", "shelters", "wssi", "stormcells"].every((id) => !!st[id] === p.layers.includes(id)))?.id || null;
+    return PRESETS.find((p) => ["alerts", "rivers", "rain", "storms", "zones", "transit", "reports", "satflood", "raintotal", "tropical", "fires", "lakes", "mesodiscussion", "shelters", "wssi", "stormcells", "incidents"].every((id) => !!st[id] === p.layers.includes(id)))?.id || null;
   }
 
   function render() {

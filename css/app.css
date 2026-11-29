@@ -1255,7 +1255,7 @@ body { font: 15px/1.45 var(--font-body); font-stretch: 100%; letter-spacing: .00
 }
 
 /* ---------- Texas layers: wildfires + hurricanes (Oct 28) ---------- */
-.fire-card, .trop-card { width: min(330px, 100%); }
+.fire-card, .trop-card, .incident-card { width: min(330px, 100%); }
 .fc-head { margin: 8px 0 0; font-size: 16px; font-weight: 650; font-stretch: 87.5%; line-height: 1.25; }
 .fc-list { list-style: none; margin: 8px 0 0; padding: 0; border-top: 1px solid var(--line); }
 .fc-row {

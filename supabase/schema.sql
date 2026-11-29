@@ -117,3 +117,37 @@ language sql security definer set search_path = public as $$
   delete from public.reports where expires_at < now() - interval '1 day';
   delete from public.report_flags where created_at < now() - interval '2 days';
 $$;
+
+-- ---------- Unusual activity incidents ----------
+-- One-off hazards with no standing public feed (an explosion, chemical release, hazmat spill,
+-- industrial fire): added by hand, after a real official announcement, directly in the Supabase
+-- dashboard's Table Editor or SQL Editor — never from the app. There is deliberately no insert,
+-- update or delete policy for anon/authenticated below, so the anon key (public by design,
+-- CLAUDE.md's one exception to "no secret keys") can only ever read these rows, never write them.
+-- Unlike neighbor reports, the exact point matters here (it's the thing the downwind wedge is
+-- drawn from), so it's stored plainly rather than snapped to a privacy hexagon.
+create table if not exists public.incidents (
+  id            uuid primary key default gen_random_uuid(),
+  kind          text not null check (kind in ('explosion', 'chemical_release', 'hazmat', 'industrial_fire', 'military_operation', 'other')),
+  title         text not null check (char_length(title) between 1 and 140),
+  description   text not null default '' check (char_length(description) <= 2000),
+  source_url    text,
+  severity      text not null default 'warning' check (severity in ('info', 'watch', 'warning')),
+  lng           double precision not null check (lng between -107.0 and -93.3),   -- Texas (same bounds as reports)
+  lat           double precision not null check (lat between 25.5 and 36.8),
+  started_at    timestamptz not null default now(),
+  expires_at    timestamptz not null,   -- set by whoever enters it; durations vary too much to pick one like reports do
+  created_at    timestamptz not null default now()
+);
+create index if not exists incidents_active_idx on public.incidents (expires_at);
+
+alter table public.incidents enable row level security;
+drop policy if exists "read active incidents" on public.incidents;
+create policy "read active incidents" on public.incidents for select to anon, authenticated using (expires_at > now());
+grant select on public.incidents to anon, authenticated;
+
+-- Housekeeping: drop incidents a week after they expire.
+create or replace function public.incidents_cleanup() returns void
+language sql security definer set search_path = public as $$
+  delete from public.incidents where expires_at < now() - interval '7 days';
+$$;

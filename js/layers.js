@@ -141,6 +141,15 @@ export const LAYERS = [
     defaultOn: false,
   },
   {
+    id: "incidents",
+    tier: "more",
+    label: "Unusual activity",
+    hint: "One-off hazards that don't come from a weather feed — an explosion, chemical release, hazmat incident or industrial fire — added by hand once there's an official announcement, with a rough downwind wedge from current wind. Not an automated feed, and the wedge isn't a safety boundary.",
+    source: "Admin-verified reports",
+    phase: 18,
+    defaultOn: false,
+  },
+  {
     id: "reports",
     label: "Neighbors",
     hint: "Neighbor reports: flooded or iced roads, power out, hail, storm damage. One report stays faint until a second neighbor confirms.",

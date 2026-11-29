@@ -14,6 +14,7 @@ import { initReports } from "./reports.js";
 import { initTransit } from "./transit.js";
 import { initStorms } from "./storms.js";
 import { initFires } from "./fires.js";
+import { initIncidents } from "./incidents.js";
 import { initTropical } from "./tropical.js";
 import { initLakes } from "./lakes.js";
 import { initShelters } from "./shelters.js";
@@ -103,6 +104,7 @@ const MAP_LAYERS = {
   raintotal: [], // filled in once the map is ready
   grid: [], // not a map layer: the chip shows or hides the Texas grid pill
   reports: [], // filled in once the map is ready
+  incidents: [], // filled in once the map is ready
 };
 let radar = null;
 let reports = null; // neighbor reports, created once the map is ready
@@ -111,6 +113,7 @@ window.stormlineSuggest = suggest; // debugging aid
 let transit = null; // DART rail, created once the map is ready
 let storms = null; // SPC outlook, created once the map is ready
 let fires = null, tropical = null, lakes = null, crossings = null; // NIFC wildfires and NHC tropical storms
+let incidents = null; // hand-entered "unusual activity" + wind-driven plume projection
 let shelters = null, meso = null, wssi = null; // FEMA/HIFLD shelters, SPC mesoscale discussions, WPC winter severity
 let satellite = null, rainTotals = null; // NASA flood map and NOAA rain totals
 let stormcells = null; // raw radar reflectivity fill ("Storm shape")
@@ -172,6 +175,9 @@ map.on("load", () => {
   MAP_LAYERS.tropical = tropical.layerIds;
   fires = initFires({ map, metro, beforeId: firstLabel, openSheet, onChange: () => near?.render() });
   MAP_LAYERS.fires = fires.layerIds;
+  incidents = initIncidents({ map, beforeId: firstLabel, openSheet, onChange: () => { near?.render(); startPulse(); } });
+  MAP_LAYERS.incidents = incidents.layerIds;
+  window.stormlineIncidents = incidents; // debugging aid
   lakes = initLakes({ map, beforeId: firstLabel, openSheet });
   MAP_LAYERS.lakes = lakes.layerIds;
   meso = initMesoDiscussion({ map, beforeId: firstLabel, openSheet });
@@ -461,13 +467,14 @@ function flyToRegion(id) {
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 let pulseRaf = null;
 // White storm-pulse rings: one per marker layer that can sit inside an active warning.
-const STORM_PULSE_LAYERS = ["gauges-stormpulse", "crossings-stormpulse", "transit-stormpulse"];
+const STORM_PULSE_LAYERS = ["gauges-stormpulse", "crossings-stormpulse", "transit-stormpulse", "incidents-stormpulse"];
 function pulseNeeded() {
   const g = gaugesFC.features.some((f) => f.properties.rank >= 2 || f.properties.warn);
   const a = alertsFC.features.some((f) => f.properties.rank >= 45);
   const x = (crossings?.warned?.().length || 0) > 0;
   const s = !!transit?.anyFlagged?.();
-  return g || a || x || s;
+  const i = (incidents?.list?.() || []).some((f) => f.properties.warn);
+  return g || a || x || s || i;
 }
 function startPulse() {
   if (!map.getLayer("gauges-pulse") || pulseRaf || reduceMotion.matches || !pulseNeeded()) return;
@@ -664,6 +671,7 @@ function applyLayerVisibility() {
   storms?.onToggle(!!layerState.storms);
   tropical?.onToggle(!!layerState.tropical);
   fires?.onToggle(!!layerState.fires);
+  incidents?.onToggle(!!layerState.incidents);
   lakes?.onToggle(!!layerState.lakes);
   meso?.onToggle(!!layerState.mesodiscussion);
   shelters?.onToggle(!!layerState.shelters);
@@ -1085,7 +1093,7 @@ near = initNearPanel({
   openAbout,
   getTopHTML: (pt) => {
     crossings?.prepNear(pt).then((changed) => changed && near?.render());
-    return (tropical?.nearHTML(pt) || "") + (crossings?.nearHTML(pt, "top") || "") + (fires?.nearHTML(pt) || "");
+    return (tropical?.nearHTML(pt) || "") + (incidents?.nearHTML(pt) || "") + (crossings?.nearHTML(pt, "top") || "") + (fires?.nearHTML(pt) || "");
   },
   getQuietHTML: (pt) => (crossings?.nearHTML(pt, "list") || "") + (fires?.banLine(pt) || "") + (wssi?.nearHTML(pt) || ""),
   getReportsHTML: (pt) => rainSoFarHTML(pt) + (reports?.summaryHTML(pt) || "") + stationsHTML(pt),
