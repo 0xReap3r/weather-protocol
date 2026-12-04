@@ -36,7 +36,11 @@ export function initPush({ metro, getPlaces, toast }) {
   async function placesWithCounty() {
     let counties = [];
     try { counties = await loadCounties(metro); } catch (_) {}
-    return getPlaces().map((p) => ({ name: p.name, at: p.at, county: counties.find((c) => contains(c.geometry, p.at))?.name || null }));
+    // County (and its state) for county-based warnings; places outside the picked state get polygon warnings only.
+    return getPlaces().map((p) => {
+      const county = counties.find((c) => contains(c.geometry, p.at))?.name || null;
+      return { name: p.name, at: p.at, county, state: county ? metro.stateAbbr : null };
+    });
   }
   async function subscription(create) {
     const reg = await navigator.serviceWorker.ready;

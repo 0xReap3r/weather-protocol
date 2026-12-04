@@ -1,7 +1,9 @@
 import { isEs, setLang, t, eventName } from "./i18n.js"; // first: Spanish mode translates everything rendered after this
-import { APP } from "./config.js";
+import { APP, STATE_CHOSEN, IS_TEXAS } from "./config.js";
+import { firstVisitPicker, openStatePicker } from "./statepicker.js";
+import { addStateMask } from "./statearea.js";
 import { createRegion } from "./region.js";
-import { LAYERS, loadLayerState, saveLayerState } from "./layers.js";
+import { LAYERS, loadLayerState, saveLayerState, isAvailable } from "./layers.js";
 import { loadAlerts, uniqueAlerts, explainKind } from "./data/alerts.js";
 import { loadGauges, loadStageflow, loadGaugeDetail, gaugeFeatures, CATEGORY } from "./data/gauges.js";
 import { loadCounties } from "./data/counties.js";
@@ -35,7 +37,11 @@ import { initRainTotals, rainTotalsAt, formatInches } from "./raintotals.js";
 import { contains, milesBetween } from "./near.js";
 import { fimLayers, exportTiles, NFHL, NFHL_ZONES_LAYER } from "./data/floodmaps.js";
 
-// Phase 9: one Texas map; `metro` describes the region nearest the map center (see region.js).
+// First visit (Phase 19): ask which state before anything loads. Picking saves and reloads the page,
+// so everything below always runs for a state the visitor chose.
+if (!STATE_CHOSEN) await firstVisitPicker();
+
+// One state's map; `metro` describes the region nearest the map center (see region.js).
 const metro = createRegion();
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) =>
@@ -58,6 +64,7 @@ document.title = APP.name;
 $("#app-name").textContent = APP.name;
 $(".mn-brand").textContent = APP.name;
 $("#metro-name").textContent = metro.name;
+$("#map").setAttribute("aria-label", `Map of ${metro.stateName}`);
 loadCounties(metro).catch(() => {}); // statewide county outlines (zone alerts, region lists, push matching)
 $("#disclaimer").textContent = APP.disclaimer;
 
@@ -67,7 +74,7 @@ const map = new maplibregl.Map({
   style: APP.basemapStyle,
   center: metro.center,
   zoom: metro.zoom,
-  minZoom: 4.5,
+  minZoom: metro.state.minZoom,
   maxBounds: metro.maxBounds,
   attributionControl: { compact: true },
   pitchWithRotate: false,
@@ -128,16 +135,10 @@ map.on("load", () => {
   // On phones, start with the map credits folded into the (i) button so they don't cover the map.
   if (window.matchMedia("(max-width: 719px)").matches) map.getContainer().querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show");
   applyPadding();
-  // Coverage edge: the Texas state line (Census TIGERweb), so people know where coverage stops.
-  map.addSource("pilot-area", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-  fetch(`https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/0/query?where=${encodeURIComponent(`STATE='${metro.stateFips}'`)}&outFields=NAME&outSR=4326&geometryPrecision=3&maxAllowableOffset=0.01&f=geojson`)
-    .then((r) => r.json()).then((fc) => map.getSource("pilot-area")?.setData(fc)).catch(() => {});
-  map.addLayer({
-    id: "pilot-area-line",
-    type: "line",
-    source: "pilot-area",
-    paint: { "line-color": "#c9d6e2", "line-width": 1.1, "line-opacity": 0.4, "line-dasharray": [2, 3] },
-  });
+  // The picked state stands out: a soft dark veil outside its border and a crisp state line
+  // (statearea.js). Added first, so it sits above the basemap and its labels; data layers added
+  // later with a beforeId stay under it, point markers added later stay on top.
+  addStateMask(map);
 
   // Blue water: the basemap draws lakes and rivers in gray; tint them so water reads as water
   // (blue means water or rain everywhere in the app).
@@ -163,8 +164,8 @@ map.on("load", () => {
   map.addLayer({ id: "fema-zones", type: "raster", source: "fema-zones", minzoom: 11, paint: { "raster-opacity": 0.6 } }, firstLabel);
 
   // SPC severe-storm outlook (Storms chip), under everything else.
-  storms = initStorms({ map, beforeId: firstLabel, metro });
-  MAP_LAYERS.storms = storms.layerIds;
+  storms = isAvailable("storms") ? initStorms({ map, beforeId: firstLabel, metro }) : null;
+  MAP_LAYERS.storms = storms?.layerIds || [];
   window.stormlineStorms = storms; // debugging aid
 
   // Hurricanes (NHC + TxDOT evacuation routes) and wildfires (NIFC), Texas-season layers.
@@ -172,33 +173,33 @@ map.on("load", () => {
   MAP_LAYERS.tropical = tropical.layerIds;
   fires = initFires({ map, metro, beforeId: firstLabel, openSheet, onChange: () => near?.render() });
   MAP_LAYERS.fires = fires.layerIds;
-  lakes = initLakes({ map, beforeId: firstLabel, openSheet });
-  MAP_LAYERS.lakes = lakes.layerIds;
-  meso = initMesoDiscussion({ map, beforeId: firstLabel, openSheet });
-  MAP_LAYERS.mesodiscussion = meso.layerIds;
+  lakes = isAvailable("lakes") ? initLakes({ map, beforeId: firstLabel, openSheet }) : null;
+  MAP_LAYERS.lakes = lakes?.layerIds || [];
+  meso = isAvailable("mesodiscussion") ? initMesoDiscussion({ map, beforeId: firstLabel, openSheet }) : null;
+  MAP_LAYERS.mesodiscussion = meso?.layerIds || [];
   shelters = initShelters({ map, beforeId: firstLabel, openSheet });
   MAP_LAYERS.shelters = shelters.layerIds;
-  wssi = initWssi({ map, beforeId: firstLabel, openSheet });
-  MAP_LAYERS.wssi = wssi.layerIds;
+  wssi = isAvailable("wssi") ? initWssi({ map, beforeId: firstLabel, openSheet }) : null;
+  MAP_LAYERS.wssi = wssi?.layerIds || [];
   window.stormlineTropical = tropical; window.stormlineFires = fires; window.stormlineLakes = lakes; // debugging aids
   window.stormlineMeso = meso; window.stormlineShelters = shelters; window.stormlineWssi = wssi; // debugging aids
 
   // Storm shape: raw radar reflectivity as a filled image, under everything else in this group so
   // rain totals, flood-from-space and the radar drops all stay legible drawn on top of it.
-  stormcells = initStormCells({ map, beforeId: belowRoads });
-  MAP_LAYERS.stormcells = stormcells.layerIds;
+  stormcells = isAvailable("stormcells") ? initStormCells({ map, beforeId: belowRoads }) : null;
+  MAP_LAYERS.stormcells = stormcells?.layerIds || [];
   window.stormlineStormCells = stormcells; // debugging aid
 
   // Rain totals (NOAA MRMS) and flood from space (NASA), under the radar drops.
-  rainTotals = initRainTotals({ map, metro, beforeId: firstLabel, openSheet });
-  MAP_LAYERS.raintotal = rainTotals.layerIds;
+  rainTotals = isAvailable("raintotal") ? initRainTotals({ map, metro, beforeId: firstLabel, openSheet }) : null;
+  MAP_LAYERS.raintotal = rainTotals?.layerIds || [];
   satellite = initSatellite({ map, metro, beforeId: firstLabel, getAlertsFC: () => alertsFC });
   MAP_LAYERS.satflood = satellite.layerIds;
   window.stormlineSatellite = satellite; // debugging aid
 
   // Rain radar
-  radar = initRadar(map, { beforeId: firstLabel, isOn: () => layerState.rain });
-  MAP_LAYERS.rain = radar.layerIds;
+  radar = isAvailable("rain") ? initRadar(map, { beforeId: firstLabel, isOn: () => layerState.rain }) : null;
+  MAP_LAYERS.rain = radar?.layerIds || [];
   window.stormlineRadar = radar; // debugging aid
 
   // Warnings
@@ -353,12 +354,12 @@ map.on("load", () => {
   });
 
   // Low-water crossings ride with the Rivers chip, zoomed in (statewide TxGIO inventory).
-  crossings = initCrossings({ map, beforeId: "gauges-circle", openSheet, getAlertsFC: () => alertsFC, isOn: () => !!layerState.rivers });
-  MAP_LAYERS.rivers = [...MAP_LAYERS.rivers, ...crossings.layerIds];
+  crossings = IS_TEXAS ? initCrossings({ map, beforeId: "gauges-circle", openSheet, getAlertsFC: () => alertsFC, isOn: () => !!layerState.rivers }) : null;
+  MAP_LAYERS.rivers = [...MAP_LAYERS.rivers, ...(crossings?.layerIds || [])];
   window.stormlineCrossings = crossings; // debugging aid
 
   // DART rail sits under warnings' labels but above the shading.
-  transit = initTransit({
+  transit = !isAvailable("transit") ? null : initTransit({
     map,
     beforeId: "alerts-label",
     getAlertsFC: () => alertsFC,
@@ -366,7 +367,7 @@ map.on("load", () => {
     openSheet,
     onPick: pickSpot,
   });
-  MAP_LAYERS.transit = transit.layerIds;
+  MAP_LAYERS.transit = transit?.layerIds || [];
   window.stormlineTransit = transit; // debugging aid
 
   // Neighbor reports draw on top of official layers.
@@ -420,13 +421,13 @@ map.on("load", () => {
     const gauge = hit.find((f) => f.layer.id === "gauges-circle" || f.layer.id === "gauges-quiet");
     if (gauge) return openGauge(gauge.properties.lid);
     const lake = layerState.lakes && map.getLayer("lakes-dot") && map.queryRenderedFeatures(e.point, { layers: ["lakes-dot"] })[0];
-    if (lake) return lakes.openLake(lake.properties.i);
+    if (lake) return lakes?.openLake(lake.properties.i);
     if (layerState.raintotal && map.getLayer("mesonet-dot") && map.queryRenderedFeatures(e.point, { layers: ["mesonet-dot"] }).length) return; // raintotals.js opens the station
     const fire = map.getLayer("fires-point") && layerState.fires && map.queryRenderedFeatures(e.point, { layers: ["fires-point"] })[0];
     if (fire) return fires.openFire(fire.properties.id);
     if (layerState.tropical && map.getLayer("trop-points") && map.queryRenderedFeatures(e.point, { layers: ["trop-points"] }).length) return; // tropical.js opens the storm
     const station = hit.find((f) => f.layer.id === "transit-station");
-    if (station) return transit.openStation(station.properties.id);
+    if (station) return transit?.openStation(station.properties.id);
     // Anywhere else (including inside a warning area): show that spot in the Near-you panel.
     near?.setPin(e.lngLat.toArray());
   });
@@ -920,7 +921,7 @@ function locateMe() {
       }
       meMarker.setLngLat(here).addTo(map);
       map.flyTo({ center: here, zoom: 13, speed: 1.6 });
-      if (!inBounds(here, metro.bounds)) toast(`You're outside ${metro.stateName}. Coverage there is limited for now.`);
+      if (!inBounds(here, metro.bounds)) toast(`You're outside ${metro.stateName}. To see where you are, change state from the menu.`);
       near?.setMe(here);
       meAt = here;
       meAtTime = Date.now();
@@ -1094,6 +1095,7 @@ near = initNearPanel({
 // Rain that has already fallen at the spot (NOAA MRMS radar estimates), loaded in the background.
 const rainSoFar = new Map(); // "lng,lat" (2 decimals) -> totals | "loading" | "failed"
 function rainSoFarHTML(pt) {
+  if (!metro.conus) return ""; // MRMS covers the lower 48 only
   const key = `${pt[0].toFixed(2)},${pt[1].toFixed(2)}`;
   const v = rainSoFar.get(key);
   if (!v) {
@@ -1168,8 +1170,8 @@ window.stormlineOutlook = outlook; // debugging aid
 
 initLegends(); // fold legend cards (folded by default on phones)
 
-/* ---------- Texas grid (ERCOT) ---------- */
-const grid = initGrid({ isOn: () => !!layerState.grid && metro.gridErcot, isMixed: () => metro.gridMixed, openSheet });
+/* ---------- Texas grid (ERCOT) — Texas only ---------- */
+const grid = !isAvailable("grid") ? null : initGrid({ isOn: () => !!layerState.grid && metro.gridErcot, isMixed: () => metro.gridMixed, openSheet });
 window.stormlineGrid = grid; // debugging aid
 
 /* ---------- Side menu ---------- */
@@ -1209,6 +1211,7 @@ const menu = initMenu({
     map: () => {},
     warnings: () => openAlerts(),
     feed: () => feed?.open(),
+    state: () => openStatePicker(),
     grid: () => { if (!layerState.grid) toggleLayer("grid"); $("#grid-pill").hidden ? toast("Texas grid status is loading…") : $("#grid-pill").click(); },
     places: () => places?.open(),
     route: () => route?.open(),

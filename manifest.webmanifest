@@ -1,7 +1,7 @@
 {
   "name": "StormFront",
   "short_name": "StormFront",
-  "description": "Live severe-weather map for Texas. Official data first.",
+  "description": "Live severe-weather map for every U.S. state. Official data first.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

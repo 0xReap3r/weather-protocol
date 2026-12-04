@@ -1,14 +1,16 @@
-// Statewide reference data, fetched server-side, trimmed and cached for everyone (Phase 9).
-//   GET /api/gauges?state=TX        every NOAA river/lake gauge in the state with its latest reading (5 min)
+// Statewide reference data, fetched server-side, trimmed and cached for everyone (Phase 9; any of
+// the 50 states + DC since Phase 19 — the list and bounds come from js/states.js).
+//   GET /api/gauges?state=TX        every NOAA river/lake gauge in the state plus ~25 mi around it,
+//                                   with its latest reading (5 min); the page trims to the border buffer
 //   GET /api/geo/counties?state=48  county outlines, simplified (7 days)
 //   GET /api/geo/cities?state=48    towns and cities with 2,500+ people, from the 2020 Census (7 days)
 // Each keeps its last good copy in D1 `kv`, so a source outage serves the previous data instead of nothing.
 
 const UA = "StormFront/1.0 (public severe-weather map; https://weather-protocol.protocolxv-dev.workers.dev)";
 const TIGER = "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb";
-// State bounding boxes for gauge queries (add states here when expanding).
-const BBOX = { TX: [-106.7, 25.8, -93.5, 36.6] };
-const FIPS = { TX: "48" };
+import { stateByAbbr, stateByFips } from "../js/states.js";
+import { geocodeRoute, sheltersRoute } from "./national.js";
+const PAD = 0.4; // ~25 mi, the border buffer each state's map shows
 
 let ready = false;
 async function schema(db) {
@@ -42,8 +44,9 @@ export async function cached(env, ctx, req, key, maxAge, build) {
 
 const num = (v) => (typeof v === "number" && v > -900 ? v : null);
 
-async function gauges(state) {
-  const [w, s, e, n] = BBOX[state];
+async function gauges(st) {
+  const [w0, s0, e0, n0] = st.bounds;
+  const [w, s, e, n] = [Math.max(w0 - PAD, -180), s0 - PAD, e0 + PAD, n0 + PAD].map((v) => Math.round(v * 100) / 100);
   const r = await fetch(`https://api.water.noaa.gov/nwps/v1/gauges?bbox.xmin=${w}&bbox.ymin=${s}&bbox.xmax=${e}&bbox.ymax=${n}&srid=EPSG_4326`, { headers: { "User-Agent": UA, Accept: "application/json" } });
   if (!r.ok) throw new Error(`NWPS ${r.status}`);
   const j = await r.json();
@@ -80,12 +83,15 @@ async function cities(fips) {
 
 export async function handleGeo(req, env, ctx, url, json) {
   if (url.pathname === "/api/gauges") {
-    const st = (url.searchParams.get("state") || "TX").toUpperCase();
-    if (!BBOX[st]) return json({ error: "Unknown state" }, 400);
-    return (await cached(env, ctx, req, `gauges-${st}`, 300, () => gauges(st))) || json({ error: "River gauges are unavailable right now." }, 502);
+    const st = stateByAbbr(url.searchParams.get("state") || "TX");
+    if (!st) return json({ error: "Unknown state" }, 400);
+    return (await cached(env, ctx, req, `gauges-${st.abbr}`, 300, () => gauges(st))) || json({ error: "River gauges are unavailable right now." }, 502);
   }
-  const fips = url.searchParams.get("state") || "48";
-  if (!Object.values(FIPS).includes(fips)) return json({ error: "Unknown state" }, 400);
+  if (url.pathname === "/api/geo/geocode") return geocodeRoute(req, ctx, json, url.searchParams.get("state") || "TX", url.searchParams.get("q"));
+  if (url.pathname === "/api/geo/shelters") return sheltersRoute(req, env, ctx, json, url.searchParams.get("state") || "TX");
+  const st = stateByFips(url.searchParams.get("state") || "48");
+  if (!st) return json({ error: "Unknown state" }, 400);
+  const fips = st.fips;
   if (url.pathname === "/api/geo/counties") return (await cached(env, ctx, req, `counties-${fips}`, 7 * 86400, () => counties(fips))) || json({ error: "County outlines are unavailable right now." }, 502);
   if (url.pathname === "/api/geo/cities") return (await cached(env, ctx, req, `cities-${fips}`, 7 * 86400, () => cities(fips))) || json({ error: "Town list is unavailable right now." }, 502);
   return json({ error: "Not found" }, 404);

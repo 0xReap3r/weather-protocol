@@ -3,6 +3,8 @@
 // Wording rule: we report what official sources say. We never call a place "safe".
 
 import { fetchJSON } from "./data/fetch.js";
+import { IS_TEXAS } from "./config.js";
+import { inState } from "./statearea.js";
 import { CATEGORY } from "./data/gauges.js";
 import { loadRainNow } from "./data/rain.js";
 import { femaZone } from "./data/floodmaps.js";
@@ -89,7 +91,8 @@ const clockTime = (local) => {
 };
 const PTYPE_WORD = { snow: "Snow", freezing: "Freezing rain" };
 const PTYPE_ADVICE = {
-  snow: "Texas roads ice over fast under snow. Slow down, leave extra room, and watch for black ice as it melts and refreezes.",
+  snow: IS_TEXAS ? "Texas roads ice over fast under snow. Slow down, leave extra room, and watch for black ice as it melts and refreezes."
+    : "Roads ice over fast under snow. Slow down, leave extra room, and watch for black ice as it melts and refreezes.",
   freezing: "Freezing rain coats roads and power lines in ice on contact — dangerous even when light. Stay off the roads if you can.",
 };
 function rainCard(rain) {
@@ -278,7 +281,7 @@ export function initNearPanel({ map, metro, getAlertsFC, getGauges, openGauge, o
   }
 
   function paint({ verdict, tone, color, hereList, nearList, gaugeRows, cityRows, info, rain, zone, pt }) {
-    const inPilot = pt[0] >= metro.bounds[0] && pt[0] <= metro.bounds[2] && pt[1] >= metro.bounds[1] && pt[1] <= metro.bounds[3];
+    const inPilot = inState(pt);
     const where = mode === "pin" ? "Dropped pin" : mode === "me" ? "Your location" : "Map center";
     if (info?.place) lastPlace = info.place;
     const place = info?.place ? `${info.place} · ${where}` : where;
@@ -305,7 +308,7 @@ export function initNearPanel({ map, metro, getAlertsFC, getGauges, openGauge, o
       `<span class="np-dot"></span><span class="np-text"><strong>${esc(verdict)}</strong><span class="np-place">${esc(place)}</span></span>`;
 
     body.innerHTML = `
-      <p class="near-place">${esc(place)}${inPilot ? "" : ' <span class="near-out">outside Texas</span>'}</p>
+      <p class="near-place">${esc(place)}${inPilot ? "" : ` <span class="near-out">outside ${esc(metro.stateName)}</span>`}</p>
       <h2 class="near-verdict">${esc(verdict)}</h2>
       ${tone === "none" ? `<p class="near-note">From National Weather Service alerts. Conditions can change fast. Keep Wireless Emergency Alerts on.</p>` : ""}
       ${alertItems ? `<ul class="near-list">${alertItems}</ul>` : ""}

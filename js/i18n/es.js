@@ -75,6 +75,18 @@ export const ES_EVENTS = {
   "Shelter In Place Warning": "Aviso de Refugiarse en el Lugar",
 };
 
+// State names in Spanish where they differ (Phase 19), and a regex group matching any state name
+// (English) for the sentences below that name the picked state.
+const ST_ES = {
+  "New Hampshire": "Nuevo Hampshire", "New Jersey": "Nueva Jersey", "New Mexico": "Nuevo México", "New York": "Nueva York",
+  "North Carolina": "Carolina del Norte", "South Carolina": "Carolina del Sur", "North Dakota": "Dakota del Norte", "South Dakota": "Dakota del Sur",
+  "Pennsylvania": "Pensilvania", "Louisiana": "Luisiana", "Mississippi": "Misisipi", "Missouri": "Misuri", "Hawaii": "Hawái",
+  "West Virginia": "Virginia Occidental", "District of Columbia": "Distrito de Columbia", "Michigan": "Míchigan", "Oregon": "Oregón",
+};
+const STN = "(" + ["Alabama","Alaska","Arizona","Arkansas","California","Colorado","Connecticut","Delaware","District of Columbia","Florida","Georgia","Hawaii","Idaho","Illinois","Indiana","Iowa","Kansas","Kentucky","Louisiana","Maine","Maryland","Massachusetts","Michigan","Minnesota","Mississippi","Missouri","Montana","Nebraska","Nevada","New Hampshire","New Jersey","New Mexico","New York","North Carolina","North Dakota","Ohio","Oklahoma","Oregon","Pennsylvania","Rhode Island","South Carolina","South Dakota","Tennessee","Texas","Utah","Vermont","Virginia","Washington","West Virginia","Wisconsin","Wyoming"].join("|") + ")";
+const ste = (n) => ST_ES[n] || n;
+const SP = (src, fn) => [new RegExp(src.replace(/@S/g, STN)), fn];
+
 export const ES = {
   // ---------- Top bar, chips, footer ----------
   "LIVE": "EN VIVO", "LOADING": "CARGANDO", "STALE": "RETRASADO", "OFFLINE": "SIN CONEXIÓN",
@@ -431,8 +443,8 @@ export const ES = {
 
   // ---------- Suggestion box ----------
   "Suggestion box": "Buzón de sugerencias",
-  "StormFront is built for Texans, by neighbors. Tell us what's missing, what's wrong, or what would help — we read every one.":
-    "StormFront está hecho por y para los vecinos de Texas. Dígannos qué falta, qué está mal o qué ayudaría — leemos todas.",
+  "StormFront is built for neighbors, by neighbors. Tell us what's missing, what's wrong, or what would help — we read every one.":
+    "StormFront está hecho por y para los vecinos. Dígannos qué falta, qué está mal o qué ayudaría — leemos todas.",
   "What's this about?": "¿De qué se trata?",
   "Feature idea": "Idea para el mapa", "Something's wrong": "Algo no funciona", "A data source or reading looks off": "Un dato o lectura se ve mal", "Something else": "Algo más",
   "Your suggestion": "Su sugerencia", "What would make this map better for you?": "¿Qué haría mejor este mapa para usted?",
@@ -754,11 +766,74 @@ export const ES = {
   "Demo only.": "Solo demostración.", "Turn on alerts first.": "Primero active las alertas.", "That's 3 tests this hour. Try again later.": "Ya van 3 pruebas esta hora. Intente más tarde.", "Demo area": "Zona de demostración", "Demo": "Demostración",
   "Thanks. Reports flagged by enough neighbors are hidden.": "Gracias. Los reportes que señalan suficientes vecinos se ocultan.",
   "Simple": "Simple", "Normal": "Normal", "Orange": "Naranja", "Green": "Verde", "Blue": "Azul", "Red": "Roja", "Silver": "Plateada", "Streetcar": "Tranvía",
+
+  // ---------- Every state (Phase 19) ----------
+  // State names that differ in Spanish (the rest are spelled the same).
+  ...ST_ES,
+  "Which state are you in?": "¿En qué estado está?", "Change state": "Cambiar estado", "Use my location": "Usar mi ubicación",
+  "Type a state": "Escriba un estado", "Finding your state…": "Buscando su estado…", "Looks like": "Parece que es",
+  "The map shows one state at a time — its warnings, rivers, storms and fires, plus about 25 miles across the border. You can change it anytime from the menu.":
+    "El mapa muestra un estado a la vez — sus alertas, ríos, tormentas e incendios, más unas 25 millas al otro lado de la frontera. Puede cambiarlo cuando quiera desde el menú.",
+  "The map shows one state at a time — its warnings, rivers, storms and fires, plus about 25 miles across the border. Right now:":
+    "El mapa muestra un estado a la vez — sus alertas, ríos, tormentas e incendios, más unas 25 millas al otro lado de la frontera. Ahora:",
+  "Alaska and Hawaii: radar, rain totals and the national storm outlooks only cover the lower 48, so those layers are hidden there.":
+    "Alaska y Hawái: el radar, los totales de lluvia y los pronósticos nacionales de tormentas solo cubren los 48 estados contiguos, así que esas capas no aparecen ahí.",
+  "Location isn't available in this browser. Pick your state below.": "La ubicación no está disponible en este navegador. Elija su estado abajo.",
+  "That location isn't in a state StormFront covers. Pick one below.": "Esa ubicación no está en un estado que StormFront cubra. Elija uno abajo.",
+  "Couldn't get your location. Pick your state below.": "No se pudo obtener su ubicación. Elija su estado abajo.",
+  "Outside it the map is dimmed: it shows this state plus about 25 miles across the border. Change state from the menu.":
+    "Fuera de él el mapa se ve más oscuro: muestra este estado más unas 25 millas al otro lado de la frontera. Cambie de estado desde el menú.",
+  "State 511 road info": "Información vial 511 del estado",
+  "Try a city, a ZIP code, a county or a street address.": "Pruebe una ciudad, un código postal, un condado o una dirección.",
+  "Reports can only be sent for places in the 50 states and DC. If you're inside one, the database needs a one-time update.":
+    "Solo se pueden enviar reportes de lugares en los 50 estados y DC. Si está en uno, la base de datos necesita una actualización única.",
+  "Roads ice over fast under snow. Slow down, leave extra room, and watch for black ice as it melts and refreezes.":
+    "Las calles se cubren de hielo rápido con la nieve. Baje la velocidad, deje más espacio, y cuidado con el hielo negro cuando se derrita y se vuelva a congelar.",
+  "River, creek and lake levels with official flood stages.": "Niveles de ríos, arroyos y lagos con sus etapas oficiales de inundación.",
+  "Tropical storms and hurricanes from the National Hurricane Center: forecast cone, track, coastal watches and warnings, and areas to watch over 7 days.":
+    "Tormentas tropicales y huracanes del Centro Nacional de Huracanes: cono de pronóstico, trayectoria, vigilancias y avisos costeros, y zonas a vigilar en 7 días.",
+  "Active wildfires in and near the state, sized by acres, with containment and mapped fire edges. Planned (prescribed) burns get their own gold symbol.":
+    "Incendios forestales activos en el estado y cerca, según sus acres, con contención y bordes mapeados. Las quemas planeadas (prescritas) tienen su propio símbolo dorado.",
+  "How much rain has fallen in the last hour, 24 hours or 3 days, with county averages when zoomed out.":
+    "Cuánta lluvia ha caído en la última hora, 24 horas o 3 días, con promedios por condado al alejar el mapa.",
+  "NOAA NWPS · USGS": "NOAA NWPS · USGS", "NOAA National Hurricane Center": "Centro Nacional de Huracanes de NOAA", "NOAA MRMS radar estimates": "estimaciones de radar MRMS de NOAA",
+  "National Interagency Fire Center": "Centro Nacional Interagencial de Incendios",
+  "From the National Interagency Fire Center's current incident feed (WFIGS). Size and containment are what crews last reported and can lag.":
+    "De la fuente de incidentes actuales del Centro Nacional Interagencial de Incendios (WFIGS). El tamaño y la contención son lo último que reportaron los equipos y pueden ir atrasados.",
+  "Storm cone, coastal warnings, rivers, radar": "Cono de la tormenta, avisos costeros, ríos, radar",
+  "Warnings, winter severity, iced-road and power reports": "Alertas, severidad invernal, reportes de calles con hielo y de luz",
+  "Warnings, radar, roads to avoid": "Alertas, radar, calles que debe evitar",
+  "A live picture of severe weather in every U.S. state and DC, built from public government data and reports from neighbors. It started in Dallas–Fort Worth and covered all of Texas before going nationwide; some layers (the ERCOT grid, lakes, rain gauges, burn bans, low-water crossings, DART rail and evacuation routes) are Texas-only for now.":
+    "Una imagen en vivo del tiempo severo en todos los estados de EE. UU. y DC, hecha con datos públicos del gobierno y reportes de vecinos. Empezó en Dallas–Fort Worth y cubrió todo Texas antes de llegar a todo el país; algunas capas (la red de ERCOT, lagos, pluviómetros, prohibiciones de quemas, cruces bajos, el tren de DART y las rutas de evacuación) por ahora son solo de Texas.",
+  "Every state: StormFront now covers all 50 states and DC. Pick your state the first time you open it (or change it from the menu), and the map shows just that state plus about 25 miles across the border. A few layers — the ERCOT grid, lakes, rain gauges, burn bans, low-water crossings, DART rail and evacuation routes — are Texas-only for now.":
+    "Todos los estados: StormFront ahora cubre los 50 estados y DC. Elija su estado la primera vez que lo abra (o cámbielo desde el menú) y el mapa muestra solo ese estado más unas 25 millas al otro lado de la frontera. Algunas capas — la red de ERCOT, lagos, pluviómetros, prohibiciones de quemas, cruces bajos, el tren de DART y las rutas de evacuación — por ahora son solo de Texas.",
 };
 
 // Sentences with names or times inside. Each: [regex, replacement string or function(match)].
 const ev = (s) => ES_EVENTS[s] || s;
 export const ES_PATTERNS = [
+  // Every state (Phase 19): sentences that name the picked state. "@S" stands for any state name.
+  SP("^All of @S$", (m) => `Todo ${ste(m[1])}`),
+  SP("^Map of @S$", (m) => `Mapa de ${ste(m[1])}`),
+  SP("^outside @S$", (m) => `fuera de ${ste(m[1])}`),
+  SP("^Show @S$", (m) => `Ver ${ste(m[1])}`),
+  SP("^@S state line$", (m) => `Límite de ${ste(m[1])}`),
+  SP("^Highest in @S:$", (m) => `Lo más alto en ${ste(m[1])}:`),
+  SP("^No places in @S match that\\.$", (m) => `Ningún lugar de ${ste(m[1])} coincide.`),
+  SP("^You're outside @S\\. To see where you are, change state from the menu\\.$", (m) => `Está fuera de ${ste(m[1])}. Para ver dónde está, cambie de estado desde el menú.`),
+  SP("^(\\d+) active wildfires? in and near @S$", (m) => `${m[1]} ${m[1] === "1" ? "incendio forestal activo" : "incendios forestales activos"} en ${ste(m[2])} y cerca`),
+  SP("^No active wildfires reported in or near @S$", (m) => `No hay incendios forestales activos reportados en ${ste(m[1])} ni cerca`),
+  SP("^(\\d+) shelters? open right now in @S$", (m) => `${m[1]} ${m[1] === "1" ? "refugio abierto" : "refugios abiertos"} ahora en ${ste(m[2])}`),
+  SP("^No winter impact expected across @S right now$", (m) => `No se espera impacto invernal en ${ste(m[1])} por ahora`),
+  SP("^A storm's forecast cone reaches @S$", (m) => `El cono de pronóstico de una tormenta llega a ${ste(m[1])}`),
+  SP("^(\\d+) active tropical systems?, none headed for @S$", (m) => `${m[1]} ${m[1] === "1" ? "sistema tropical activo, ninguno se dirige" : "sistemas tropicales activos, ninguno se dirige"} a ${ste(m[2])}`),
+  SP("^@S in cone$", (m) => `${ste(m[1])} en el cono`),
+  SP("^@S is inside this storm's forecast cone(, and NHC has coastal watches or warnings for @S)?\\. Follow your county's evacuation orders and the National Weather Service\\.$",
+    (m) => `${ste(m[1])} está dentro del cono de pronóstico de esta tormenta${m[2] ? ` y el NHC tiene vigilancias o avisos costeros para ${ste(m[3])}` : ""}. Siga las órdenes de evacuación de su condado y al Servicio Meteorológico Nacional.`),
+  SP("^Nothing flagged for any of (\\d+) cities in @S\\.$", (m) => `Nada señalado en ninguna de las ${m[1]} ciudades de ${ste(m[2])}.`),
+  SP("^None reported in @S$", (m) => `Ninguna reportada en ${ste(m[1])}`),
+  SP("^No neighbor has reported a flooded, iced or blocked road in @S right now\\.$", (m) => `Ningún vecino ha reportado ahora una calle inundada, con hielo o bloqueada en ${ste(m[1])}.`),
+  SP("^See all (\\d+) across @S ›$", (m) => `Ver las ${m[1]} en ${ste(m[2])} ›`),
   [/^([^·]+) County$/, "Condado de $1"],
   [/^wind (\d+) mph ([NSEW]{1,3})$/, (m) => `viento ${m[1]} mph ${m[2].replace(/W/g, "O")}`],
   [/^No active NWS alerts for (.+)$/, "No hay alertas activas del NWS para $1"],

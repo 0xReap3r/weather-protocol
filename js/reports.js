@@ -117,10 +117,10 @@ export function initReports({ map, metro, openSheet, closeSheet, getSpot, toast,
     paint: { "text-color": ["get", "color"], "text-halo-color": "#0a1119", "text-halo-width": 1.6, "text-opacity": ["case", ["get", "confirmed"], 1, 0.65] },
   });
 
-  // The whole pilot area in one request (reports outside it are refused by the database),
-  // so the "Roads to avoid" list covers the whole state whatever the map is showing.
+  // The whole state plus its ~25 mi border buffer in one request, so the "Roads to avoid" list
+  // covers the whole state whatever the map is showing.
   async function refresh() {
-    const [w, s, e, n] = metro.maxBounds ? metro.maxBounds.flat() : metro.bounds;
+    const [w, s, e, n] = metro.bufferBounds || metro.bounds;
     try {
       cells = await store.cells([w, s, e, n]);
     } catch (_) {
@@ -238,7 +238,8 @@ export function initReports({ map, metro, openSheet, closeSheet, getSpot, toast,
       ${list.length ? `<ul class="near-list">${list.map((r) => roadRow(r, null)).join("")}</ul>` : ""}
       <p class="near-note">From neighbor reports, not official closures. A road that isn't listed can still be flooded, iced or blocked.</p>
       <div class="near-actions">
-        <a class="near-btn" href="https://drivetexas.org/" target="_blank" rel="noopener">DriveTexas closures</a>
+        ${metro.stateAbbr === "TX" ? `<a class="near-btn" href="https://drivetexas.org/" target="_blank" rel="noopener">DriveTexas closures</a>`
+          : `<a class="near-btn" href="https://www.fhwa.dot.gov/trafficinfo/" target="_blank" rel="noopener">State 511 road info</a>`}
         <button type="button" class="near-btn rp-open" data-report-open="flood">Report a road</button>
       </div>`;
   }

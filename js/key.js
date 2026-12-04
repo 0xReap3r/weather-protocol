@@ -9,6 +9,7 @@ import { FIRE_COLORS, fireIconSVG } from "./fires.js";
 import { LAKE_COLORS } from "./lakes.js";
 import { crossingIconSVG } from "./crossings.js";
 import { badgeSVG } from "./markers.js";
+import { STATE, IS_TEXAS } from "./config.js";
 const mk = (o) => `<span class="key-sw key-ico">${badgeSVG(o, 20)}</span>`;
 
 const esc = (s) =>
@@ -70,7 +71,7 @@ export function renderKey() {
       ${row(`<span class="key-sw key-area" style="--c:#e9f0f6"></span>`, "Forecast cone", "Possible path of the storm's center over 5 days")}
       ${Object.values(COAST).map((c) => row(`<span class="key-sw key-rail" style="--c:${c.color};height:6px"></span>`, c.name, "Drawn along the coast")).join("")}
       ${row(`<span class="key-sw key-area" style="--c:${OUTLOOK.Medium};border-style:dashed"></span>`, "Area to watch", "Chance a storm forms in 7 days: yellow low, orange medium, red high")}
-      ${row(`<span class="key-sw key-rail" style="--c:${EVAC_COLOR}"></span>`, "Evacuation route", "TxDOT hurricane evacuation route. Leave when your county says to.")}
+      ${IS_TEXAS ? row(`<span class="key-sw key-rail" style="--c:${EVAC_COLOR}"></span>`, "Evacuation route", "TxDOT hurricane evacuation route. Leave when your county says to.") : ""}
     </ul>
     <ul class="key-list key-cols">${STRENGTH.map((x) => row(dot(x.color), x.name)).join("")}</ul>
 
@@ -79,18 +80,18 @@ export function renderKey() {
       ${row(`<span class="key-sw key-ico">${fireIconSVG("wild", 20)}</span>`, "Wildfire", "Bigger flame, bigger fire. Tap for acres and containment.")}
       ${row(`<span class="key-sw key-ico">${fireIconSVG("planned", 20)}</span>`, "Planned burn", "Prescribed fire set on purpose by land managers. Expect smoke nearby.")}
       ${row(area(FIRE_COLORS.perimeter), "Mapped fire edge", "Where crews last mapped the fire; it can move")}
-      ${row(`<span class="key-sw key-area" style="--c:${FIRE_COLORS.ban};border-style:dashed"></span>`, "Burn ban", "County where outdoor burning is banned (Texas A&M Forest Service)")}
+      ${IS_TEXAS ? row(`<span class="key-sw key-area" style="--c:${FIRE_COLORS.ban};border-style:dashed"></span>`, "Burn ban", "County where outdoor burning is banned (Texas A&M Forest Service)") : ""}
     </ul>
 
-    <h3 class="key-h">Lakes</h3>
+    ${IS_TEXAS ? `<h3 class="key-h">Lakes</h3>
     <ul class="key-list">
       ${row(mk({ glyph: "lake", ring: LAKE_COLORS.low }), "Low", "Under about 40% full")}
       ${row(mk({ glyph: "lake", ring: LAKE_COLORS.full }), "Near full", "Water-supply lake close to its normal full level")}
       ${row(mk({ glyph: "lake", ring: LAKE_COLORS.over, ink: LAKE_COLORS.over }), "Above full", "Holding flood water; dams may release it downstream")}
       ${row(mk({ glyph: "lake", ring: LAKE_COLORS.flood }), "Flood-control reservoir", "Kept mostly empty; fills only in floods")}
-    </ul>
+    </ul>` : ""}
     <ul class="key-list">
-      ${row(mk({ glyph: "drop", ring: "#7fd4ff" }), "Rain gauge (Rain totals layer)", "TexMesonet station with the rain it measured")}
+      ${IS_TEXAS ? row(mk({ glyph: "drop", ring: "#7fd4ff" }), "Rain gauge (Rain totals layer)", "TexMesonet station with the rain it measured") : ""}
     </ul>
 
     <h3 class="key-h">Rivers and lakes</h3>
@@ -98,8 +99,8 @@ export function renderKey() {
     <ul class="key-list">${gaugeRows}${row(mk({ glyph: "gauge", ring: CATEGORY.unknown.color, ink: "#8ea2b6" }), "No recent reading", "The gauge hasn't reported in over 2 hours.")}</ul>
 
     <ul class="key-list">
-      ${row(`<span class="key-sw key-ico">${crossingIconSVG(false, 20)}</span>`, "Low-water crossing", "Road that dips through a creek (Rivers layer, zoomed in). We don't know if it's flooded or closed.")}
-      ${row(`<span class="key-sw key-ico">${crossingIconSVG(true, 20)}</span>`, "Crossing inside a flood warning", "Don't drive or walk into water here. Turn around, don't drown.")}
+      ${IS_TEXAS ? row(`<span class="key-sw key-ico">${crossingIconSVG(false, 20)}</span>`, "Low-water crossing", "Road that dips through a creek (Rivers layer, zoomed in). We don't know if it's flooded or closed.") : ""}
+      ${IS_TEXAS ? row(`<span class="key-sw key-ico">${crossingIconSVG(true, 20)}</span>`, "Crossing inside a flood warning", "Don't drive or walk into water here. Turn around, don't drown.") : ""}
     </ul>
 
     <h3 class="key-h">Rain radar</h3>
@@ -126,19 +127,19 @@ export function renderKey() {
       ${row(mk({ glyph: "tree", ring: "#ff8fa3" }), "Storm damage", "Trees down, roof damage or power lines down. Fades after 24 hours.")}
     </ul>
 
-    <h3 class="key-h">Rail (DART)</h3>
+    ${IS_TEXAS ? `<h3 class="key-h">Rail (DART)</h3>
     <ul class="key-list">
       ${row('<span class="key-sw key-rail" style="--c:#198BC3"></span>', "Rail lines", "In each line's own color.")}
       ${row(mk({ glyph: "train", ring: "#c9d3dc" }), "Station")}
       ${row(mk({ glyph: "train", ring: "#ff3b3b", fill: "#4a1010" }), "Station inside a warning", "A flood or tornado warning covers it. Check DART before you go.")}
       ${row(mk({ glyph: "train", ring: "#4fb3ff" }), "Flooding confirmed nearby", "Neighbors confirm a flooded road within a few blocks.")}
-    </ul>
+    </ul>` : ""}
 
     <h3 class="key-h">Marks on the map</h3>
     <ul class="key-list">
       ${row('<span class="key-sw key-pin"></span>', "Dropped pin", "The spot the side panel is describing. Tap the map anywhere to move it.")}
       ${row('<span class="key-sw key-me"></span>', "Your location", "From Near me.")}
       ${row('<span class="key-sw key-cross"></span>', "Map center", "The panel follows this when no pin is dropped.")}
-      ${row('<span class="key-sw key-pilot"></span>', "Texas state line", "Coverage stops at the state line for now.")}
+      ${row('<span class="key-sw key-pilot"></span>', `${STATE.name} state line`, "Outside it the map is dimmed: it shows this state plus about 25 miles across the border. Change state from the menu.")}
     </ul>`;
 }

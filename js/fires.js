@@ -1,4 +1,4 @@
-// Fires chip: active Texas wildfires from the national interagency feed (NIFC WFIGS), the same
+// Fires chip: active wildfires in and near the picked state, from the national interagency feed (NIFC WFIGS), the same
 // source InciWeb and state agencies publish to. Points sized by acres, with mapped fire
 // perimeters where crews have drawn one. Prescribed (planned) burns get their own gold
 // "flame in a dashed ring" symbol and label, so they catch the eye without reading as a wildfire.
@@ -10,6 +10,12 @@ import { t } from "./i18n.js";
 import { milesBetween, contains } from "./near.js";
 import { loadBurnBans } from "./data/texas.js";
 import { loadCounties } from "./data/counties.js";
+import { STATE, IS_TEXAS } from "./config.js";
+import { inArea, geomInArea, outlineReady } from "./statearea.js";
+
+// NIFC tags each fire with its point-of-origin state ("US-TX"); ask for the picked state and its
+// neighbors, then keep what's inside the state or within ~25 mi of it (Phase 19).
+const POO_STATES = [STATE.abbr, ...STATE.near].map((a) => `'US-${a}'`).join(",");
 
 const esc = (s) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -105,12 +111,13 @@ export function initFires({ map, metro, beforeId, openSheet, onChange }) {
     try {
       const q = (u, extra) => `${u}?${new URLSearchParams({ where: extra, outFields: "*", returnGeometry: "true", outSR: "4326", f: "geojson" })}`;
       const [pts, per] = await Promise.all([
-        fetchJSON(`${POINTS}?${new URLSearchParams({ where: "POOState='US-TX'", outFields: FIELDS, returnGeometry: "true", outSR: "4326", f: "geojson" })}`, { timeout: 15000 }),
-        fetchJSON(q(PERIMS, "attr_POOState='US-TX'"), { timeout: 15000 }).catch(() => ({ features: [] })),
+        fetchJSON(`${POINTS}?${new URLSearchParams({ where: `POOState IN (${POO_STATES})`, outFields: FIELDS, returnGeometry: "true", outSR: "4326", f: "geojson" })}`, { timeout: 15000 }),
+        fetchJSON(q(PERIMS, `attr_POOState IN (${POO_STATES})`), { timeout: 15000 }).catch(() => ({ features: [] })),
+        outlineReady,
       ]);
       fc = {
         type: "FeatureCollection",
-        features: (pts.features || []).filter((f) => f.geometry).map((f) => {
+        features: (pts.features || []).filter((f) => f.geometry && inArea(f.geometry.coordinates)).map((f) => {
           const p = f.properties;
           const planned = p.IncidentTypeCategory === "RX" || /^rx\b/i.test(p.IncidentName || "");
           const name = String(p.IncidentName || "Unnamed fire").replace(/^rx\s+/i, "").trim();
@@ -129,7 +136,7 @@ export function initFires({ map, metro, beforeId, openSheet, onChange }) {
       };
       perims = {
         type: "FeatureCollection",
-        features: (per.features || []).filter((f) => f.geometry).map((f) => ({ type: "Feature", geometry: f.geometry,
+        features: (per.features || []).filter((f) => f.geometry && geomInArea(f.geometry)).map((f) => ({ type: "Feature", geometry: f.geometry,
           properties: { planned: f.properties.attr_IncidentTypeCategory === "RX", name: f.properties.attr_IncidentName } })),
       };
       err = null; loadedAt = Date.now();
@@ -149,7 +156,8 @@ export function initFires({ map, metro, beforeId, openSheet, onChange }) {
     card.innerHTML = `
       <div class="rl-head"><span class="rl-title">Wildfires</span><span class="rl-time">${loadedAt ? `NIFC · ${esc(ago(loadedAt))}` : err ? "unavailable" : "loading…"}</span></div>
       <p class="fc-head">${err && !loadedAt ? "Fire data isn't loading right now." : !loadedAt ? "Loading fires…" :
-        w.length ? `${w.length} active wildfire${w.length === 1 ? "" : "s"} in Texas` : "No active wildfires reported in Texas"}</p>
+        IS_TEXAS ? (w.length ? `${w.length} active wildfire${w.length === 1 ? "" : "s"} in Texas` : "No active wildfires reported in Texas")
+          : w.length ? `${w.length} active wildfire${w.length === 1 ? "" : "s"} in and near ${STATE.name}` : `No active wildfires reported in or near ${STATE.name}`}</p>
       ${big.length ? `<ul class="fc-list">${big.map((f) => `<li><button type="button" class="fc-row" data-fire="${esc(f.properties.id)}">
         <span class="fc-dot" aria-hidden="true"></span><span class="fc-name">${esc(f.properties.name)}</span><span class="fc-meta">${esc(f.properties.line)}</span></button></li>`).join("")}</ul>` : ""}
       <ul class="fc-facts">
@@ -183,7 +191,8 @@ export function initFires({ map, metro, beforeId, openSheet, onChange }) {
         ${p.cause ? `<tr><th>Cause</th><td>${esc(p.cause)}</td></tr>` : ""}
       </tbody></table>
       <p class="near-911">${p.planned ? "Planned burns are set on purpose by land managers and can still send smoke over roads." : "Leave when local officials say to. Don't wait for this map."} In danger now? Call <strong>911</strong>.</p>
-      <p class="sheet-small">From the National Interagency Fire Center's current incident feed (WFIGS), shared with Texas A&amp;M Forest Service. Size and containment are what crews last reported and can lag. <a href="https://tfsweb.tamu.edu/" target="_blank" rel="noopener">Texas A&amp;M Forest Service</a></p>`;
+      ${IS_TEXAS ? `<p class="sheet-small">From the National Interagency Fire Center's current incident feed (WFIGS), shared with Texas A&amp;M Forest Service. Size and containment are what crews last reported and can lag. <a href="https://tfsweb.tamu.edu/" target="_blank" rel="noopener">Texas A&amp;M Forest Service</a></p>`
+        : `<p class="sheet-small">From the National Interagency Fire Center's current incident feed (WFIGS). Size and containment are what crews last reported and can lag. <a href="https://www.nifc.gov/" target="_blank" rel="noopener">National Interagency Fire Center</a></p>`}`;
     openSheet("fire", p.name);
   }
 
@@ -211,9 +220,9 @@ export function initFires({ map, metro, beforeId, openSheet, onChange }) {
   });
 
   load();
-  loadBans();
+  if (IS_TEXAS) loadBans(); // county burn bans: Texas A&M Forest Service, Texas only
   setInterval(() => !document.hidden && load(), TTL);
-  setInterval(() => !document.hidden && loadBans(), 60 * 60 * 1000);
+  if (IS_TEXAS) setInterval(() => !document.hidden && loadBans(), 60 * 60 * 1000);
 
   return {
     layerIds: ["burnban-fill", "burnban-line", "fires-perim-fill", "fires-perim-line", "fires-perim-planned", "fires-glow", "fires-point", "fires-label"],

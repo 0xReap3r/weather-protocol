@@ -7,6 +7,7 @@
 //   - areas NHC is watching for development over the next 7 days, by chance
 // The data loads with the chip off too, so the area panel can say when a spot is in a cone.
 import { fetchJSON } from "./data/fetch.js";
+import { STATE, IS_TEXAS } from "./config.js";
 import { t } from "./i18n.js";
 import { contains } from "./near.js";
 
@@ -39,12 +40,14 @@ export const EVAC_COLOR = "#2dd4bf";
 const strength = (kt) => [...STRENGTH].reverse().find((s) => (kt ?? 0) >= s.min) || STRENGTH[0];
 const mph = (kt) => (kt == null ? null : Math.round(kt * 1.15078 / 5) * 5);
 
-// Texas and its coastal waters, for "affects Texas" checks.
-const TX_BOX = [-107, 25.0, -93.0, 36.8];
-const touchesTexas = (geom) => {
+// The picked state and its coastal waters, for "affects this state" checks (Texas keeps its
+// original hand-drawn box).
+const ST_BOX = IS_TEXAS ? [-107, 25.0, -93.0, 36.8] : [STATE.bounds[0] - 0.6, STATE.bounds[1] - 0.6, STATE.bounds[2] + 0.6, STATE.bounds[3] + 0.6];
+const touchesState = (geom) => {
   const pts = geom.type === "Polygon" ? geom.coordinates.flat() : geom.type === "MultiPolygon" ? geom.coordinates.flat(2) : geom.type === "LineString" ? geom.coordinates : [];
-  return pts.some(([x, y]) => x >= TX_BOX[0] && x <= TX_BOX[2] && y >= TX_BOX[1] && y <= TX_BOX[3]);
+  return pts.some(([x, y]) => x >= ST_BOX[0] && x <= ST_BOX[2] && y >= ST_BOX[1] && y <= ST_BOX[3]);
 };
+const SN = STATE.name;
 
 export function initTropical({ map, beforeId, openSheet, onChange }) {
   let on = false, loadedAt = null, err = null, evacLoaded = false;
@@ -130,7 +133,7 @@ export function initTropical({ map, beforeId, openSheet, onChange }) {
   const storms = () => data.points.filter((p) => p.properties.tau === 0).map((f) => {
     const p = f.properties, s = strength(p.maxwind);
     const cone = data.cone.find((c) => c.properties.stormnum === p.stormnum && c.properties.basin === p.basin);
-    return { f, p, s, cone, texas: cone ? touchesTexas(cone.geometry) : false, warnTX: data.warn.some((w) => w.properties.stormnum === p.stormnum && touchesTexas(w.geometry)) };
+    return { f, p, s, cone, texas: cone ? touchesState(cone.geometry) : false, warnTX: data.warn.some((w) => w.properties.stormnum === p.stormnum && touchesState(w.geometry)) };
   }).sort((a, b) => (b.texas - a.texas) || ((b.p.maxwind || 0) - (a.p.maxwind || 0)));
 
   function render() {
@@ -140,9 +143,9 @@ export function initTropical({ map, beforeId, openSheet, onChange }) {
     card.innerHTML = `
       <div class="rl-head"><span class="rl-title">Hurricanes</span><span class="rl-time">${loadedAt ? `NHC · ${new Date(loadedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : err ? "unavailable" : "loading…"}</span></div>
       <p class="fc-head">${err && !loadedAt ? "Hurricane data isn't loading right now." : !loadedAt ? "Loading…" :
-        list.some((x) => x.texas) ? "A storm's forecast cone reaches Texas" : list.length ? `${list.length} active tropical system${list.length === 1 ? "" : "s"}, none headed for Texas` : "No active tropical storms"}</p>
+        list.some((x) => x.texas) ? `A storm's forecast cone reaches ${SN}` : list.length ? `${list.length} active tropical system${list.length === 1 ? "" : "s"}, none headed for ${SN}` : "No active tropical storms"}</p>
       ${list.length ? `<ul class="fc-list">${list.map(({ p, s, texas }) => `<li><button type="button" class="fc-row" data-storm="${esc(p.basin)}-${p.stormnum}" style="--c:${s.color}">
-        <span class="fc-dot" aria-hidden="true"></span><span class="fc-name">${esc(p.stormname)}</span><span class="fc-meta">${mph(p.maxwind)} mph${texas ? " · Texas in cone" : ""}</span></button></li>`).join("")}</ul>` : ""}
+        <span class="fc-dot" aria-hidden="true"></span><span class="fc-name">${esc(p.stormname)}</span><span class="fc-meta">${mph(p.maxwind)} mph${texas ? ` · ${SN} in cone` : ""}</span></button></li>`).join("")}</ul>` : ""}
       <ul class="fc-facts">
         <li><span class="sl-sw" style="--c:rgba(233,240,246,.3);border:1px solid #e9f0f6"></span><span>Forecast cone</span></li>
         ${areas ? `<li><span class="sl-sw" style="--c:transparent;border:1.5px dashed ${OUTLOOK.Medium}"></span><span>Areas to watch</span><b>${areas}</b></li>` : ""}
@@ -174,7 +177,7 @@ export function initTropical({ map, beforeId, openSheet, onChange }) {
         <div><span class="st-l">Gusts</span><span class="st-v fire-v">${mph(p.gust) ?? "—"}<small>mph</small></span></div>
         <div><span class="st-l">Moving</span><span class="st-v fire-v">${p.tcspd != null ? Math.round(p.tcspd * 1.15078) : "—"}<small>mph</small></span></div>
       </div>
-      ${texas ? `<p class="near-911" style="border-color:${s.color}">Texas is inside this storm's forecast cone${warnTX ? ", and NHC has coastal watches or warnings for Texas" : ""}. Follow your county's evacuation orders and the National Weather Service.</p>` : ""}
+      ${texas ? `<p class="near-911" style="border-color:${s.color}">${SN} is inside this storm's forecast cone${warnTX ? `, and NHC has coastal watches or warnings for ${SN}` : ""}. Follow your county's evacuation orders and the National Weather Service.</p>` : ""}
       ${fut.length ? `<table class="ladder"><caption>Forecast</caption><tbody>${fut.map((q) => {
         const t = strength(q.properties.maxwind);
         return `<tr><th><span class="lad-dot" style="background:${t.color}"></span>${esc(q.properties.datelbl || "")}</th><td>${esc(t.name)}</td><td>${mph(q.properties.maxwind)} mph</td></tr>`;
@@ -211,7 +214,7 @@ export function initTropical({ map, beforeId, openSheet, onChange }) {
 
   return {
     layerIds: ["evac-line", "evac-label", "trop-outlook-fill", "trop-outlook-line", "trop-outlook-label", "trop-cone-fill", "trop-cone-glow", "trop-cone-line", "trop-past", "trop-track", "trop-warn", "trop-points", "trop-label"],
-    onToggle(v) { on = v; card.hidden = !v; if (v) { render(); loadEvac(); } },
+    onToggle(v) { on = v; card.hidden = !v; if (v) { render(); if (IS_TEXAS) loadEvac(); } },
     nearHTML,
     storms,
   };

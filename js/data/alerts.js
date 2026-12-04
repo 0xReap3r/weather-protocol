@@ -5,6 +5,7 @@
 
 import { fetchJSON } from "./fetch.js";
 import { loadCounties } from "./counties.js";
+import { geomInArea, outlineReady } from "../statearea.js";
 
 const NWS = "https://api.weather.gov";
 
@@ -87,11 +88,18 @@ function bboxOfGeometry(g) {
 }
 const overlaps = (a, b) => a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
 
+// The picked state's alerts, plus neighbor states' storm-based polygons (tornado, severe
+// t-storm, flash flood…) that reach within ~25 mi of its border (Phase 19). A neighbor's zone-based
+// alert (a watch, a heat advisory) is left out: if it covers this state too, NWS also lists it
+// under this state's own zones, so it's already here.
 export async function loadAlerts(metro) {
+  const areas = [metro.nwsAlertArea, ...(metro.near || [])].join(",");
   const [data, counties] = await Promise.all([
-    fetchJSON(`${NWS}/alerts/active?area=${metro.nwsAlertArea}`, { timeout: 15000 }),
+    fetchJSON(`${NWS}/alerts/active?area=${areas}`, { timeout: 15000 }),
     loadCounties(metro).catch(() => []),
+    outlineReady,
   ]);
+  const own = (p) => (p.geocode?.UGC || []).some((c) => c.startsWith(metro.nwsAlertArea));
   // Zone-based alerts (watches, winter, heat, flood watches) carry county FIPS codes ("SAME"
   // codes like 048113); we draw them with the county outline instead of fetching each zone.
   const byFips = new Map(counties.map((c) => [`0${c.geoid}`, c.geometry]));
@@ -103,6 +111,8 @@ export async function loadAlerts(metro) {
     if (p.messageType === "Cancel") continue;
 
     let geometries = [];
+    const mine = own(p);
+    if (!mine && !(f.geometry && geomInArea(f.geometry))) continue;
     if (f.geometry) {
       if (!overlaps(bboxOfGeometry(f.geometry), metro.maxBounds)) continue;
       geometries = [f.geometry];

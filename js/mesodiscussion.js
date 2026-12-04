@@ -3,6 +3,7 @@
 // nothing is in effect. The service always returns one placeholder feature (name "NoArea") when
 // nothing is active; that one is filtered out rather than drawn.
 import { fetchJSON } from "./data/fetch.js";
+import { geomInArea, outlineReady } from "./statearea.js";
 
 const esc = (s) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -36,9 +37,10 @@ export function initMesoDiscussion({ map, beforeId, openSheet }) {
 
   async function load() {
     try {
-      const fc = await fetchJSON(URL, { timeout: 15000 });
+      const [fc] = await Promise.all([fetchJSON(URL, { timeout: 15000 }), outlineReady]);
       discussions = (fc.features || [])
-        .filter((f) => f.properties?.name && f.properties.name !== "NoArea" && f.geometry)
+        // Nationwide feed: keep discussions touching the picked state or its ~25 mi border buffer.
+        .filter((f) => f.properties?.name && f.properties.name !== "NoArea" && f.geometry && geomInArea(f.geometry))
         .map((f) => ({
           num: f.properties.name, info: f.properties.folderpath || "", link: linkFor(f.properties),
           date: f.properties.idp_filedate || f.properties.idp_ingestdate || null, geometry: f.geometry,
