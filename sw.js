@@ -1,6 +1,6 @@
 // Service worker: caches the app shell so it opens instantly and survives a dropped connection.
 // Live data (added in Phase 2) is always fetched fresh — never served stale from this cache.
-const VERSION = "shell-v69";
+const VERSION = "shell-v71";
 const SHELL = [
   "./",
   "./index.html",
@@ -32,6 +32,7 @@ const SHELL = [
   "./js/fires.js",
   "./js/tropical.js",
   "./js/lakes.js",
+  "./js/corpslakes.js",
   "./js/shelters.js",
   "./js/data/shelters.js",
   "./js/mesodiscussion.js",

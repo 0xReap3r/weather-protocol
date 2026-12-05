@@ -309,6 +309,54 @@ export const ES = {
   "{0} lakes are above full and may be releasing water": "{0} lagos están por encima de su nivel lleno y podrían estar soltando agua",
   "{0} major reservoirs; water-supply lakes average {1}% full.": "{0} embalses principales; los lagos de abastecimiento están en promedio al {1} %.",
   "{0} ft above full": "{0} ft sobre su nivel lleno", "{0}% full": "{0}% lleno", "flood control": "control de inundaciones", "no reading": "sin lectura",
+  "Army Corps": "Cuerpo de Ingenieros", "Army Corps of Engineers reservoir": "Embalse del Cuerpo de Ingenieros del Ejército",
+  "No Army Corps lakes in or near this state": "No hay lagos del Cuerpo de Ingenieros en este estado ni cerca",
+  "{0} lake is holding floodwater and may be releasing it": "{0} lago retiene agua de inundación y podría estar soltándola",
+  "{0} lakes are holding floodwater and may be releasing it": "{0} lagos retienen agua de inundación y podrían estar soltándola",
+  "No Army Corps lake reports holding floodwater": "Ningún lago del Cuerpo de Ingenieros reporta retener agua de inundación",
+  "{0} of {1} lakes report a flood-pool or guide-curve reading; only those can be flagged.": "{0} de {1} lagos reportan el uso de su reserva para inundaciones o su curva guía; solo esos pueden marcarse.",
+  "Army Corps of Engineers reservoirs.": "Embalses del Cuerpo de Ingenieros del Ejército.",
+  "{0}% of flood pool in use": "{0} % de la reserva para inundaciones en uso", "{0} ft above guide curve": "{0} ft sobre la curva guía",
+  "releasing {0} cfs": "soltando {0} pies³/s", "level {0} ft": "nivel {0} ft",
+  "Flood pool used": "Reserva para inundaciones en uso", "Above guide curve": "Sobre la curva guía", "Below guide curve": "Bajo la curva guía", "Releasing": "Soltando",
+  "This lake is holding floodwater. Dam operators may release water downstream, raising the river below. Follow the Army Corps and the National Weather Service.":
+    "Este lago retiene agua de inundación. Los operadores de la presa podrían soltar agua río abajo y subir el río. Siga al Cuerpo de Ingenieros y al Servicio Meteorológico Nacional.",
+  "The Corps' readings don't show this lake holding floodwater right now.": "Las lecturas del Cuerpo de Ingenieros no muestran que este lago retenga agua de inundación ahora.",
+  "This lake doesn't report a flood-pool or guide-curve reading, so StormFront can't tell whether it's holding floodwater. Its level and release are shown as reported.":
+    "Este lago no reporta su reserva para inundaciones ni su curva guía, así que StormFront no puede saber si retiene agua de inundación. Su nivel y descarga se muestran tal como se reportan.",
+  "(more than 2 days old)": "(de hace más de 2 días)",
+  "The guide curve is the level the Corps aims to hold this time of year. From the U.S. Army Corps of Engineers:": "La curva guía es el nivel que el Cuerpo de Ingenieros busca mantener en esta época del año. Del Cuerpo de Ingenieros del Ejército de EE. UU.:",
+  "Army Corps of Engineers reservoirs in and near the state. Lakes holding floodwater glow, since they may be releasing it downstream.":
+    "Embalses del Cuerpo de Ingenieros del Ejército en el estado y cerca. Los lagos que retienen agua de inundación brillan, ya que podrían estar soltándola río abajo.",
+  "U.S. Army Corps of Engineers": "Cuerpo de Ingenieros del Ejército de EE. UU.",
+  "How much rain has fallen in the last hour, 24 hours or 3 days, with county averages when zoomed out and rain measured today at airport and weather-network gauges.":
+    "Cuánta lluvia ha caído en la última hora, 24 horas o 3 días, con promedios por condado al alejar el mapa y la lluvia medida hoy en pluviómetros de aeropuertos y redes meteorológicas.",
+  "NOAA MRMS radar estimates · Iowa Environmental Mesonet": "Estimaciones de radar NOAA MRMS · Iowa Environmental Mesonet",
+  "Radar estimate. Circles are rain gauges: rain since midnight.": "Estimación de radar. Los círculos son pluviómetros: lluvia desde la medianoche.",
+  "Radar estimate. Rain gauges show on 24 hr.": "Estimación de radar. Los pluviómetros aparecen en 24 h.",
+  "Airport weather station": "Estación meteorológica de aeropuerto", "Weather station": "Estación meteorológica", "Rain today": "Lluvia hoy",
+  "Rain today is what this gauge has measured since midnight local time.": "La lluvia de hoy es lo que este pluviómetro ha medido desde la medianoche, hora local.",
+  "Gusts to {0} mph.": "Ráfagas de hasta {0} mph.", "(over 2 hours old)": "(de hace más de 2 horas)",
+  "Measured by a rain gauge at this station, collected by the": "Medido por un pluviómetro en esta estación, recopilado por el",
+  "Army Corps lake": "Lago del Cuerpo de Ingenieros", "Tap for its level and how much it's releasing": "Tóquelo para ver su nivel y cuánto está soltando",
+  "Holding floodwater": "Retiene agua de inundación", "Dams may release it downstream": "Las presas podrían soltarla río abajo",
+  "Weather station with the rain it measured today": "Estación meteorológica con la lluvia que midió hoy",
+  "Rail stations": "Estaciones de tren",
+  "A flood or tornado warning covers it. Check your transit agency before you go.": "Un aviso de inundación o tornado la cubre. Consulte a su agencia de transporte antes de ir.",
+  "Check your transit agency before you travel.": "Consulte a su agencia de transporte antes de viajar.",
+  "check your transit agency before you travel.": "consulte a su agencia de transporte antes de viajar.",
+  "Lines and stations from the agencies' schedule data, gathered in the National Transit Map (U.S. Bureau of Transportation Statistics). Flags come from NWS warnings and neighbor reports, not from the transit agency.":
+    "Líneas y estaciones de los datos de horarios de las agencias, reunidos en el Mapa Nacional de Transporte (Oficina de Estadísticas de Transporte de EE. UU.). Las marcas vienen de avisos del NWS y reportes de vecinos, no de la agencia de transporte.",
+  "Light rail, subway, commuter rail and streetcar lines in and near the state. Stations are flagged when a flood or tornado warning covers them or neighbors confirm flooding nearby.":
+    "Líneas de tren ligero, metro, tren de cercanías y tranvía en el estado y cerca. Las estaciones se marcan cuando un aviso de inundación o tornado las cubre o los vecinos confirman inundaciones cerca.",
+  "National Transit Map (BTS), from agencies' schedule data": "Mapa Nacional de Transporte (BTS), de los datos de horarios de las agencias",
+  "Lakes, rain gauges and rail now work outside Texas: Army Corps of Engineers reservoirs (glowing when they're holding floodwater), rain measured today at airport and weather-network gauges in Rain totals, and every agency's light rail, subway, commuter rail and streetcar with flagged stations. Georgia and Louisiana also get their hurricane evacuation routes.":
+    "Lagos, pluviómetros y trenes ahora funcionan fuera de Texas: embalses del Cuerpo de Ingenieros del Ejército (brillan cuando retienen agua de inundación), la lluvia medida hoy en pluviómetros de aeropuertos y redes meteorológicas en Lluvia acumulada, y el tren ligero, metro, tren de cercanías y tranvía de cada agencia con estaciones marcadas. Georgia y Luisiana también tienen sus rutas de evacuación por huracán.",
+  "Tropical storms and hurricanes from the National Hurricane Center: forecast cone, track, coastal watches and warnings, areas to watch over 7 days, and the state's hurricane evacuation routes.":
+    "Tormentas tropicales y huracanes del Centro Nacional de Huracanes: cono de pronóstico, trayectoria, vigilancias y avisos costeros, zonas a vigilar en 7 días y las rutas de evacuación por huracán del estado.",
+  "NOAA National Hurricane Center · Georgia DOT": "Centro Nacional de Huracanes de NOAA · Departamento de Transporte de Georgia",
+  "NOAA National Hurricane Center · Louisiana DOTD · GOHSEP": "Centro Nacional de Huracanes de NOAA · Departamento de Transporte de Luisiana · GOHSEP",
+  "State hurricane evacuation route. Leave when your parish or county says to.": "Ruta estatal de evacuación por huracán. Salga cuando su parroquia o condado lo indique.",
   "Lake levels aren't loading right now.": "Los niveles de los lagos no están cargando ahora.", "Loading lakes…": "Cargando lagos…",
   "Daily levels from the Texas Water Development Board. A lake above full is holding flood water; follow the river authority and NWS for releases downstream.":
     "Niveles diarios de la Junta de Desarrollo de Agua de Texas. Un lago por encima de su nivel lleno retiene agua de inundación; siga a la autoridad del río y al NWS sobre descargas río abajo.",
@@ -580,6 +628,10 @@ export const ES = {
   "Rail layer": "Capa de tren", "Lines and stations from DART's published schedule data. Flags come from NWS warnings and neighbor reports, not from DART.":
     "Líneas y estaciones de los datos de horarios publicados por DART. Las marcas vienen de alertas del NWS y reportes de vecinos, no de DART.",
   "A flood or tornado warning covers it. Check DART before you go.": "Un aviso de inundación o tornado la cubre. Revise DART antes de salir.",
+  "No flood or tornado warning covers this station and no neighbor has confirmed flooding nearby. That's not a service status: check your transit agency before you travel.":
+    "Ningún aviso de inundación o tornado cubre esta estación y ningún vecino ha confirmado inundaciones cerca. Eso no es el estado del servicio: consulte a su agencia de transporte antes de viajar.",
+  "Check your transit agency before you travel. Trains can be held or replaced by buses during flooding, storms and ice.":
+    "Consulte a su agencia de transporte antes de viajar. Los trenes pueden detenerse o reemplazarse por autobuses durante inundaciones, tormentas y hielo.",
   "No flood or tornado warning covers this station and no neighbor has confirmed flooding nearby. That's not a service status: check DART before you travel.":
     "Ningún aviso de inundación o tornado cubre esta estación y ningún vecino ha confirmado inundación cerca. Eso no es el estado del servicio: revise DART antes de viajar.",
   "Winter weather plan": "Plan para clima invernal", "Freezing tonight": "Helada esta noche",
@@ -864,6 +916,7 @@ export const ES_PATTERNS = [
   [/^Map center · (.+)\. Tap the map or use Near me first to save somewhere else\.$/, "Centro del mapa · $1. Toque el mapa o use Cerca de mí primero para guardar otro lugar."],
   [/^Reading for (.+?)\. Full = top of the conservation pool \((.+)\)\. From the Texas Water Development Board,$/, "Lectura del $1. Lleno = tope del nivel de conservación ($2). De la Junta de Desarrollo de Agua de Texas,"],
   [/^Reading for (.+?)( \(more than 3 days old\))?\. From the Texas Water Development Board,$/, (m) => `Lectura del ${m[1]}${m[2] ? " (de hace más de 3 días)" : ""}. De la Junta de Desarrollo de Agua de Texas,`],
+  [/^Reading from ([^()]+)$/, "Lectura de $1"],
   [/^Reading from (.+) \((.+)\)$/, (m) => `Lectura de ${m[1]} (${m[2] === "just now" ? "ahora mismo" : m[2].replace(/^(\d+) min ago$/, "hace $1 min").replace(/^(\d+) hr ago$/, "hace $1 h")})`],
   [/^Advisory (\S+) from the National Hurricane Center, (.+)\.$/, "Boletín $1 del Centro Nacional de Huracanes, $2."],
   [/^TexMesonet weather station$/, "Estación meteorológica TexMesonet"],

@@ -19,6 +19,7 @@ import { initStorms } from "./storms.js";
 import { initFires } from "./fires.js";
 import { initTropical } from "./tropical.js";
 import { initLakes } from "./lakes.js";
+import { initCorpsLakes } from "./corpslakes.js";
 import { initShelters } from "./shelters.js";
 import { initMesoDiscussion } from "./mesodiscussion.js";
 import { initSuggest } from "./suggest.js";
@@ -180,7 +181,7 @@ map.on("load", () => {
   MAP_LAYERS.tropical = tropical.layerIds;
   fires = initFires({ map, metro, beforeId: firstLabel, openSheet, onChange: () => near?.render() });
   MAP_LAYERS.fires = fires.layerIds;
-  lakes = isAvailable("lakes") ? initLakes({ map, beforeId: firstLabel, openSheet }) : null;
+  lakes = isAvailable("lakes") ? (IS_TEXAS ? initLakes : initCorpsLakes)({ map, beforeId: firstLabel, openSheet }) : null;
   MAP_LAYERS.lakes = lakes?.layerIds || [];
   meso = isAvailable("mesodiscussion") ? initMesoDiscussion({ map, beforeId: firstLabel, openSheet }) : null;
   MAP_LAYERS.mesodiscussion = meso?.layerIds || [];
@@ -1164,7 +1165,7 @@ setInterval(() => rainSoFar.clear(), 30 * 60 * 1000); // estimates refresh hourl
 function stationsHTML(pt) {
   const list = transit?.flaggedNear(pt, 1.5) || [];
   if (!list.length) return "";
-  return `<h3 class="near-h">DART stations <span class="near-h-note">within 1.5 mi</span></h3>
+  return `<h3 class="near-h">${IS_TEXAS ? "DART stations" : "Rail stations"} <span class="near-h-note">within 1.5 mi</span></h3>
     <ul class="near-list">${list.slice(0, 3).map((s) => `<li><button type="button" class="nr-row road-row" style="--rc:${s.flags.some((f) => f.type === "warning") ? "#ff3b3b" : "#4fb3ff"}" data-station-open="${esc(s.id)}">
       <span class="nr-dot"></span><span class="nr-text"><span class="nr-what">${esc(s.name)}</span><span class="nr-meta">${esc(s.flags[0].text)}</span></span><span class="road-go" aria-hidden="true">›</span></button></li>`).join("")}</ul>`;
 }

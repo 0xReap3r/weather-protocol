@@ -7,7 +7,8 @@ import { fetchJSON } from "./data/fetch.js";
 import { t, isEs } from "./i18n.js";
 import { loadCounties, countiesIn } from "./data/counties.js";
 import { loadMesonet } from "./data/texas.js";
-import { IS_TEXAS } from "./config.js";
+import { IS_TEXAS, STATE } from "./config.js";
+import { inArea, outlineReady } from "./statearea.js";
 
 const esc = (s) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -120,12 +121,28 @@ export function initRainTotals({ map, metro, beforeId, openSheet }) {
     const key = period.id === "72h" ? "r72" : "r24";
     map.getSource("mesonet")?.setData({ type: "FeatureCollection", features: stations.map((st) => ({
       type: "Feature", geometry: { type: "Point", coordinates: st.at },
-      properties: { id: st.id, r: st[key], rt: st[key] == null ? "" : inches(st[key]), stale: st.stale, show: period.id !== "1h" },
+      properties: { id: st.id, r: st[key], rt: st[key] == null ? "" : inches(st[key]), stale: st.stale, show: st.today ? period.id === "24h" : period.id !== "1h" },
     })) });
+  }
+  // Outside Texas (Dec 4): airport (ASOS/AWOS), climate-reference and state-mesonet gauges from the Iowa
+  // Environmental Mesonet. Their only reliable running total is rain since local midnight, so they show
+  // on the 24-hr period only, worded as "today"; a reading over 3 hours old is dropped (its "today" may be yesterday). River-office (DCP), co-op (once-a-morning) and road
+  // (RWIS) sensors are left out: their daily totals often read 0 while it's raining.
+  const IEM_NETS = /_ASOS$|AWOS|^USCRN$|^SCAN$|MESONET/i;
+  async function loadIemStations() {
+    const states = [STATE.abbr, ...(STATE.near || [])];
+    const [lists] = await Promise.all([Promise.all(states.map((st) =>
+      fetchJSON(`https://mesonet.agron.iastate.edu/api/1/currents.json?state=${st}`, { timeout: 15000 }).then((j) => j.data || [], () => []))), outlineReady]);
+    return lists.flat()
+      .filter((x) => IEM_NETS.test(x.network || "") && Number.isFinite(x.lon) && Number.isFinite(x.lat) && x.pday != null && Date.now() - Date.parse(x.utc_valid) < 3 * 3600000 && inArea([x.lon, x.lat]))
+      .map((x) => ({ id: x.station, name: x.name ? x.name.replace(/\b([A-Z])([A-Z]+)\b/g, (_, a, b) => a + b.toLowerCase()) : x.station, at: [x.lon, x.lat],
+        r24: Math.max(0, x.pday), today: true, tempF: x.tmpf == null ? null : Math.round(x.tmpf),
+        wind: x.sknt == null ? null : Math.round(x.sknt * 1.15078), gust: x.gust == null ? null : Math.round(x.gust * 1.15078),
+        time: x.utc_valid, net: x.network }));
   }
   async function loadStations() {
     try {
-      const rows = await loadMesonet();
+      const rows = IS_TEXAS ? await loadMesonet() : await loadIemStations();
       const now = Date.now();
       stations = rows.map((st) => ({ ...st, stale: !st.time || now - Date.parse(st.time) > 2 * 3600000 }));
       stationsAt = now;
@@ -135,6 +152,19 @@ export function initRainTotals({ map, metro, beforeId, openSheet }) {
   }
   function openStation(st) {
     const v = (x, u) => (x == null ? "—" : `${x}<small>${u}</small>`);
+    if (st.today) {
+      document.getElementById("wxstation-body").innerHTML = `
+      <p class="fire-kind" style="--c:#7fd4ff">${/ASOS|AWOS/.test(st.net) ? "Airport weather station" : "Weather station"} · ${esc(st.id)}</p>
+      <div class="near-stats">
+        <div><span class="st-l">Rain today</span><span class="st-v">${v(inches(st.r24), "in")}</span></div>
+        <div><span class="st-l">Temperature</span><span class="st-v">${v(st.tempF, "°F")}</span></div>
+        <div><span class="st-l">Wind</span><span class="st-v">${v(st.wind, "mph")}</span></div>
+      </div>
+      <p class="near-note" style="margin-top:10px">Rain today is what this gauge has measured since midnight local time.${st.gust ? ` <span>${esc(`Gusts to ${st.gust} mph.`)}</span>` : ""}</p>
+      <p class="sheet-small"><span>${esc(`Reading from ${st.time ? new Date(st.time).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "unknown time"}`)}</span>${st.stale ? " <span>(over 2 hours old)</span>" : ""}</p>
+      <p class="sheet-small">Measured by a rain gauge at this station, collected by the <a href="https://mesonet.agron.iastate.edu/" target="_blank" rel="noopener">Iowa Environmental Mesonet</a></p>`;
+      return openSheet("wxstation", st.name);
+    }
     document.getElementById("wxstation-body").innerHTML = `
       <p class="fire-kind" style="--c:#7fd4ff">TexMesonet weather station · ${esc(st.id)}</p>
       <div class="near-stats">
@@ -183,7 +213,8 @@ export function initRainTotals({ map, metro, beforeId, openSheet }) {
       <div class="rl-head"><span class="rl-title">Rain totals</span><span class="rl-time">NOAA radar · last ${esc(period.label)}</span></div>
       <div class="sl-days" role="group" aria-label="Time period">${PERIODS.map((p) => `<button type="button" class="sl-day" data-rt="${p.id}" aria-pressed="${p.id === period.id}">${p.label}</button>`).join("")}</div>
       <ul class="rl-drops sl-levels rt-steps"><li class="on">loading…</li></ul>
-      <p class="rl-note">${stationsAt && period.id !== "1h" ? "Radar estimate. Circles are rain gauges." : "Radar estimate, updated hourly."}</p>`;
+      <p class="rl-note">${!stationsAt || !stations.length ? "Radar estimate, updated hourly." : IS_TEXAS ? (period.id !== "1h" ? "Radar estimate. Circles are rain gauges." : "Radar estimate, updated hourly.")
+        : period.id === "24h" ? "Radar estimate. Circles are rain gauges: rain since midnight." : "Radar estimate. Rain gauges show on 24 hr."}</p>`;
     const p = period;
     try {
       const lg = await loadLegend(p);
@@ -231,7 +262,7 @@ export function initRainTotals({ map, metro, beforeId, openSheet }) {
     layerIds: ["raintotal", "raintotal-label", "raintotal-label-quiet", "mesonet-dot", "mesonet-label"],
     onToggle(v) {
       on = v; card.hidden = !v;
-      if (v) { render(); if (IS_TEXAS && (!stationsAt || Date.now() - stationsAt > 5 * 60 * 1000)) loadStations(); }
+      if (v) { render(); if (!stationsAt || Date.now() - stationsAt > 5 * 60 * 1000) loadStations(); }
     },
   };
 }

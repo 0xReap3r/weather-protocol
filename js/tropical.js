@@ -15,7 +15,19 @@ const esc = (s) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 const NHC = "https://mapservices.weather.noaa.gov/tropical/rest/services/tropical/NHC_tropical_weather_summary/MapServer";
-const EVAC = "https://services.arcgis.com/KTcxiTD9dsQw4r7Z/arcgis/rest/services/TxDOT_Evacuation_Routes/FeatureServer/0/query";
+// Hurricane evacuation routes, from each state's DOT (Dec 4: Georgia and Louisiana join Texas). No current
+// national layer exists: the old HIFLD/TGS compilation's only open copy doesn't answer, and North Carolina's
+// 2024 layer needs a login. A state not listed here just has no routes drawn.
+const titleWords = (x) => x.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase()).replace(/\b(Us|Sr|La|Ga|I)\b/g, (w) => w.toUpperCase());
+const EVAC_SOURCES = {
+  TX: { url: "https://services.arcgis.com/KTcxiTD9dsQw4r7Z/arcgis/rest/services/TxDOT_Evacuation_Routes/FeatureServer/0/query",
+    outFields: "MAP_LABEL,ROUTE_TYPE,RTE_PRFX", label: (p) => p.MAP_LABEL || "", source: "TxDOT" },
+  GA: { url: "https://enterprisegis.dot.ga.gov/server/rest/services/Hurricane/Hurricane_Evacuation_Routes/MapServer/0/query",
+    outFields: "ROUTE_ID", label: () => "", source: "Georgia DOT" },
+  LA: { url: "https://maps.dotd.la.gov/road/rest/services/Evacuation_Routes/FeatureServer/0/query",
+    outFields: "RouteID", label: (p) => titleWords(((p.RouteID || "").split("_")[1] || "").trim()), source: "Louisiana DOTD · GOHSEP" },
+};
+export const EVAC_SOURCE = EVAC_SOURCES[STATE.abbr] || null;
 const L = { outlook: 3, points: 5, track: 6, cone: 7, warn: 8, past: 11 };
 const TTL = 15 * 60 * 1000;
 
@@ -62,7 +74,7 @@ export function initTropical({ map, beforeId, openSheet, onChange }) {
     layout: { "line-join": "round", "line-cap": "round" },
     paint: { "line-color": EVAC_COLOR, "line-opacity": ["interpolate", ["linear"], ["zoom"], 5, 0.4, 9, 0.8], "line-width": ["interpolate", ["linear"], ["zoom"], 5, 1, 9, 2.2, 13, 4] } }, beforeId);
   map.addLayer({ id: "evac-label", type: "symbol", source: "evac", minzoom: 8,
-    layout: { "symbol-placement": "line", "symbol-spacing": 500, "text-field": ["concat", t("Evacuation route"), " ", ["get", "label"]],
+    layout: { "symbol-placement": "line", "symbol-spacing": 500, "text-field": ["case", ["==", ["get", "label"], ""], t("Evacuation route"), ["concat", t("Evacuation route"), " ", ["get", "label"]]],
       "text-font": ["Montserrat SemiBold", "Open Sans Bold", "Noto Sans Regular"], "text-size": 11, "text-letter-spacing": 0.04 },
     paint: { "text-color": EVAC_COLOR, "text-halo-color": "#0a1119", "text-halo-width": 1.6 } });
 
@@ -157,8 +169,9 @@ export function initTropical({ map, beforeId, openSheet, onChange }) {
   async function loadEvac() {
     if (evacLoaded) return;
     try {
-      const j = await fetchJSON(`${EVAC}?${new URLSearchParams({ where: "1=1", outFields: "MAP_LABEL,ROUTE_TYPE,RTE_PRFX", returnGeometry: "true", outSR: "4326", maxAllowableOffset: "0.001", geometryPrecision: "5", f: "geojson" })}`, { timeout: 20000 });
-      map.getSource("evac")?.setData(fcOf((j.features || []).map((f) => ({ ...f, properties: { label: f.properties.MAP_LABEL || "", type: f.properties.ROUTE_TYPE || "" } }))));
+      const src = EVAC_SOURCE;
+      const j = await fetchJSON(`${src.url}?${new URLSearchParams({ where: "1=1", outFields: src.outFields, returnGeometry: "true", outSR: "4326", maxAllowableOffset: "0.001", geometryPrecision: "5", resultRecordCount: "2000", f: "geojson" })}`, { timeout: 20000 });
+      map.getSource("evac")?.setData(fcOf((j.features || []).filter((f) => f.geometry).map((f) => ({ ...f, properties: { label: src.label(f.properties || {}), type: f.properties?.ROUTE_TYPE || "" } }))));
       evacLoaded = true;
       render();
     } catch (_) { /* routes are a bonus */ }
@@ -214,7 +227,7 @@ export function initTropical({ map, beforeId, openSheet, onChange }) {
 
   return {
     layerIds: ["evac-line", "evac-label", "trop-outlook-fill", "trop-outlook-line", "trop-outlook-label", "trop-cone-fill", "trop-cone-glow", "trop-cone-line", "trop-past", "trop-track", "trop-warn", "trop-points", "trop-label"],
-    onToggle(v) { on = v; card.hidden = !v; if (v) { render(); if (IS_TEXAS) loadEvac(); } },
+    onToggle(v) { on = v; card.hidden = !v; if (v) { render(); if (EVAC_SOURCE) loadEvac(); } },
     nearHTML,
     storms,
   };

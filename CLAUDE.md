@@ -30,9 +30,14 @@ number in VTEC, `TO.A.0123`; other states' county outlines loaded on demand via 
 NWS is asked for every state within ~80 mi (`reachStates`). The "Nearby states" switch beside the
 warnings banner (`#beyond-btn`, localStorage `stormline.beyond.v1`) also shows everything else
 active in those states and lightens the veil to 0.12; those extras are listed under "In states near
-<state>" and never drive the banner. Keep array/object values off GeoJSON feature properties. Texas-only layers stay
-Texas-only for now; once the rest is built, the plan is to research each state's equivalents (grid
-operator, reservoirs, burn bans, crossings, transit) — that's the next phase, not started.
+<state>" and never drive the banner. Keep array/object values off GeoJSON feature properties. Other states' equivalents (Dec 4, Phase 20): Lakes = Army Corps reservoirs (`js/corpslakes.js`,
+Worker `/api/geo/corps-lakes` from Access2Water, flagged only from % of flood pool ≥ 2 — wins when present —
+or ≥ 1 ft above the guide curve; the feed's "Flood Storage" can't be read that way); Rain totals gauges =
+IEM `api/1/currents.json` (browser-direct, ASOS/AWOS/USCRN/SCAN/state mesonets only, "rain since midnight",
+24-hr period only, dropped when > 3 h old); Rail = BTS National Transit Map (`loadNationalRail` in
+`js/data/transit.js`, lazy on chip-on, each route's 4 longest distinct shapes by objectIds); evacuation
+routes = `EVAC_SOURCES` in `js/tropical.js` (TX, GA, LA). No national free feed for grid emergency
+status, burn bans or low-water crossings — those stay Texas-only.
 Still true from Oct 28: prefer national feeds, so a state is config, not a rewrite.
 
 Decision Oct 31: deploying via Netlify (its built-in Forms feature powers the suggestion box below —
@@ -108,7 +113,7 @@ Run locally: `npx serve .` then open http://localhost:3000.
 - `js/region.js` — `metro` facade used everywhere: current region by map center (name, center, radius, gridErcot — always false outside Texas), statewide bounds/`bufferBounds`/`near`/`conus`, `cities` (all towns 2,500+), `regionCities` (top 30 nearby), `counties` (names near the region). Outside Texas, regions are built from the state's biggest cities once the town list loads (40,000+, ≥70 km apart, up to 14)
 - `worker/geo.js` — `/api/gauges?state=XX` (all NOAA gauges in the state's box + 0.4°, 5 min; the page trims to the buffer), `/api/geo/counties?state=FIPS`, `/api/geo/cities?state=FIPS` (7 days), edge-cached with D1 fallback; any state in js/states.js
 - `worker/national.js` — Phase 19: `/api/geo/geocode?state=XX&q=` (Census geocoder, matches in that state only, edge cache only) and `/api/geo/shelters?state=XX` (FEMA open shelters, 10 min). `/api/tx/geocode` and `/api/tx/shelters` remain as Texas aliases
-- `js/layers.js` — layer chips and which phase connects each. Phase 19: `only: "TX"` (grid, lakes, transit) and `conus: true` (radar, storms, rain totals, mesoscale, winter severity, storm shape) decide what a state shows; `LAYERS` is already filtered, `isAvailable(id)` gates module init in app.js. Sub-features gated with `IS_TEXAS` inside their modules: low-water crossings (Rivers), TexMesonet stations (Rain totals), burn bans (Fires), TxDOT evacuation routes (Hurricanes). Texas keeps its exact original wording (so its Spanish still matches); other states get `tx(texas, other)` variants. Saved layer state merges, so a Texas-only setting survives a visit to another state
+- `js/layers.js` — layer chips and which phase connects each. Phase 19: `only: "TX"` (grid) and `conus: true` (radar, storms, rain totals, mesoscale, winter severity, storm shape) decide what a state shows; `LAYERS` is already filtered, `isAvailable(id)` gates module init in app.js. Sub-features gated with `IS_TEXAS` inside their modules: low-water crossings (Rivers), TexMesonet stations (Rain totals), burn bans (Fires), TxDOT evacuation routes (Hurricanes). Texas keeps its exact original wording (so its Spanish still matches); other states get `tx(texas, other)` variants. Saved layer state merges, so a Texas-only setting survives a visit to another state
 - `js/app.js` — map, layers, status badge, sheets, pulse animation, PWA
 - `js/near.js` — "Near you" area panel (verdict, rain now, 12-hr rain chance, nearest gauges)
 - `js/radar.js` — radar as rain drops: reads IEM tile pixels, palette index → dBZ (index×0.5−32.5), drops on a map-anchored grid, 6-frame loop
@@ -117,7 +122,7 @@ Run locally: `npx serve .` then open http://localhost:3000.
 - `js/reports.js` — neighbor reports: report flow, map layers, "How deep is it?" scene, area-panel summary
 - `js/data/reports.js` — report store: demo (this browser) or Supabase (anonymous auth + REST); reports keep only an H3 cell (res 10 roads, res 8 power)
 - `js/reports.js` also builds "Roads to avoid" (area-panel card + full list sheet), grouped by street name
-- `js/transit.js` / `js/data/transit.js` — Rail chip: DART lines and stations; stations flagged by NWS flood/tornado/winter warnings or confirmed flooding within 0.3 mi
+- `js/transit.js` / `js/data/transit.js` — Rail chip: DART lines and stations (other states: National Transit Map); stations flagged by NWS flood/tornado/winter warnings or confirmed flooding within 0.3 mi
 - `js/menu.js` — side menu: "Show me" layer presets, all views, Simple / Normal / Advanced (`body[data-view-mode]`; simple hides `.chips`, `.nd-more`; advanced shows `.adv-only`)
 - `js/satellite.js` — "Flood from space" chip: recolored NASA flood tiles + flooded acres per county labels (zoom < 11)
 - `js/raintotals.js` — "Rain totals" chip: MRMS tiles, period buttons, county avg/max labels; `rainTotalsAt()` feeds "Rain so far" in the area panel
@@ -135,7 +140,7 @@ Run locally: `npx serve .` then open http://localhost:3000.
 - `js/tropical.js` — Hurricanes chip (Phase 14a): NHC `NHC_tropical_weather_summary` MapServer layers 3 outlook areas, 5 forecast points, 6 track, 7 cone, 8 coastal watch/warning (`tcww` HWR/HWA/TWR/TWA), 11 past track; strength colors by max wind; TxDOT evacuation routes loaded on first toggle; `nearHTML` says when a spot is in a cone
 - `js/fires.js` — Fires chip (Phase 14a): NIFC WFIGS current locations + perimeters (`POOState='US-TX'`), dots sized by acres, flame symbols (wildfire red-orange; planned burns RX = gold flame in a dashed ring, drawn on a canvas in `addFireIcons`), no update in 3 days = faded; `nearHTML` lists wildfires within 25 mi. Both modules load with the chip off so the area panel can warn (`getTopHTML` in near.js)
 - `worker/texas.js` — Phase 14b, Texas sources without CORS, cached with D1 fallback (`cached` in geo.js): `/api/tx/lakes` (TWDB recent-conditions, 1 hr), `/api/tx/mesonet` (TexMesonet CurrentData as JSON via Accept header, 5 min; mm→in, m/s→mph), `/api/tx/burnbans` (TFS `gis.tfs.tamu.edu/.../EOC/BurnBan/FeatureServer/0`, reachable from the Worker, 1 hr), `/api/tx/shelters` (FEMA ESF#6 "Open Shelters", Phase 15, 10 min). Front-end loaders in `js/data/texas.js` (lakes/mesonet/burnbans) and `js/data/shelters.js` (shelters, plus the browser-direct HIFLD site list)
-- `js/lakes.js` — Lakes chip: reservoirs colored by % full; "above full" (elevation over conservation pool) glows cyan; flood-control-only reservoirs (no %) are never flagged
+- `js/lakes.js` — Lakes chip (Texas; other states use `js/corpslakes.js`, same layer ids/sheet): reservoirs colored by % full; "above full" (elevation over conservation pool) glows cyan; flood-control-only reservoirs (no %) are never flagged
 - Rain totals chip also draws TexMesonet stations (24 h / 3 day measured rain; hidden for 1 h) with a station sheet; Fires chip also draws county burn bans, and the area panel names a burn ban for the spot's county
 - `js/mesodiscussion.js` — Mesoscale discussions chip (Phase 15): SPC short-fuse discussions as a purple glowing polygon + label; filters out the `"NoArea"` placeholder; card + sheet link to the full SPC text
 - `js/shelters.js` / `js/data/shelters.js` — Shelters chip (Phase 15): year-round HIFLD sites (quiet frost dots, loaded lazily on first toggle-on) + FEMA's live "open now" list (bright highlighted ring, polled every 10 min) from the new `/api/tx/shelters` Worker route. Auto-enabled once by `maybeAutoShelters()` in `app.js` the first time a take-cover alert (the same `DANGER` list the danger bar uses — tornado, severe t-storm, extreme wind, flash flood) covers the viewed region; keyed per alert id in `autoSheltersSeen` so turning the chip back off by hand sticks for that alert

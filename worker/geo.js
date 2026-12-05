@@ -9,7 +9,7 @@
 const UA = "StormFront/1.0 (public severe-weather map; https://weather-protocol.protocolxv-dev.workers.dev)";
 const TIGER = "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb";
 import { stateByAbbr, stateByFips } from "../js/states.js";
-import { geocodeRoute, sheltersRoute } from "./national.js";
+import { geocodeRoute, sheltersRoute, corpsLakesRoute } from "./national.js";
 const PAD = 0.4; // ~25 mi, the border buffer each state's map shows
 
 let ready = false;
@@ -88,6 +88,7 @@ export async function handleGeo(req, env, ctx, url, json) {
     return (await cached(env, ctx, req, `gauges-${st.abbr}`, 300, () => gauges(st))) || json({ error: "River gauges are unavailable right now." }, 502);
   }
   if (url.pathname === "/api/geo/geocode") return geocodeRoute(req, ctx, json, url.searchParams.get("state") || "TX", url.searchParams.get("q"));
+  if (url.pathname === "/api/geo/corps-lakes") return corpsLakesRoute(req, env, ctx, json);
   if (url.pathname === "/api/geo/shelters") return sheltersRoute(req, env, ctx, json, url.searchParams.get("state") || "TX");
   const st = stateByFips(url.searchParams.get("state") || "48");
   if (!st) return json({ error: "Unknown state" }, 400);
