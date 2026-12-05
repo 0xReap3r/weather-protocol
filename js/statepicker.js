@@ -3,7 +3,7 @@
 // "Use my location" asks for location only when tapped, then finds the state locally: the padded
 // bounding boxes narrow it down and the simplified outlines (data/states/*.json) settle borders.
 import { STATE, saveState } from "./config.js";
-import { STATES } from "./states.js";
+import { STATES, stateByAbbr } from "./states.js";
 import { t } from "./i18n.js";
 
 const esc = (s) =>
@@ -31,7 +31,20 @@ async function stateAt([lng, lat]) {
   return cands.length === 1 ? cands[0] : null;
 }
 
+// The last few states picked, newest first, for one-tap switching back and forth.
+const RECENT_KEY = "stormline.recentStates.v1";
+function recentStates() {
+  try { return (JSON.parse(localStorage.getItem(RECENT_KEY) || "[]") || []).filter((a) => stateByAbbr(a)); } catch (_) { return []; }
+}
+function rememberState(abbr) {
+  const list = [abbr, ...recentStates().filter((a) => a !== abbr)].slice(0, 5);
+  try { localStorage.setItem(RECENT_KEY, JSON.stringify(list)); } catch (_) {}
+}
+
 function build({ firstVisit }) {
+  // The state on screen counts as recent too (e.g. a returning Texan's first switch).
+  if (!firstVisit && !recentStates().includes(STATE.abbr)) rememberState(STATE.abbr);
+  const recent = firstVisit ? [] : recentStates().filter((a) => a !== STATE.abbr).slice(0, 4).map(stateByAbbr);
   const el = document.createElement("div");
   el.className = "state-pick";
   el.setAttribute("role", "dialog");
@@ -47,6 +60,7 @@ function build({ firstVisit }) {
         <button type="button" class="sp-locate">Use my location</button>
         <input class="sp-filter" type="search" placeholder="Type a state" aria-label="Type a state" autocomplete="off" spellcheck="false">
       </div>
+      ${recent.length ? `<div class="sp-recent"><p class="sp-recent-h">Recent</p>${recent.map((s) => `<button type="button" class="sp-chip" data-abbr="${s.abbr}"><span class="sp-chip-abbr" translate="no">${s.abbr}</span>${esc(s.name)}</button>`).join("")}</div>` : ""}
       <p class="sp-found" role="status" aria-live="polite"></p>
       <ul class="sp-grid">${STATES.map((s) => `<li><button type="button" class="sp-state" data-abbr="${s.abbr}" data-name="${esc(`${s.name} ${t(s.name)}`.toLowerCase())}"${!firstVisit && s.abbr === STATE.abbr ? ' aria-current="true"' : ""}>
         <span class="sp-abbr" translate="no">${s.abbr}</span><span class="sp-name">${esc(s.name)}</span></button></li>`).join("")}</ul>
@@ -65,6 +79,7 @@ function open({ firstVisit }) {
     const choose = (abbr) => {
       if (!firstVisit && abbr === STATE.abbr) return close();
       saveState(abbr);
+      rememberState(abbr);
       el.querySelector(".sp-panel").classList.add("sp-leaving");
       location.reload();
     };
@@ -106,7 +121,8 @@ function open({ firstVisit }) {
         { enableHighAccuracy: false, timeout: 10000, maximumAge: 10 * 60 * 1000 }
       );
     });
-    (firstVisit ? el.querySelector(".sp-locate") : el.querySelector('.sp-state[aria-current="true"]') || filter).focus();
+    // Switching: start at the top, on the most recent other state, so the Recent row is in view.
+    (firstVisit ? el.querySelector(".sp-locate") : el.querySelector(".sp-chip") || el.querySelector('.sp-state[aria-current="true"]') || filter).focus({ preventScroll: !firstVisit && !!el.querySelector(".sp-chip") });
   });
 }
 

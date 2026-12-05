@@ -31,7 +31,10 @@
       </button>
       <div class="brand">
         <span id="app-name" class="wordmark">StormFront</span>
-        <span id="metro-name" class="metro" translate="no">Dallas–Fort Worth</span>
+        <button id="state-btn" class="metro" type="button" aria-label="Change state">
+          <span id="metro-name" translate="no">Dallas–Fort Worth</span><span id="metro-state" class="metro-st" translate="no">TX</span>
+          <svg class="metro-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg>
+        </button>
       </div>
       <button id="search-btn" class="search-btn" type="button" aria-label="Search a city, ZIP code or address" aria-controls="search" aria-expanded="false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>

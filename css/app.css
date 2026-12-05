@@ -936,7 +936,10 @@ button.feed-item:hover { border-color: var(--signal); border-left-color: var(--f
 @media (max-width: 719px) {
   .topbar { gap: 8px; padding-bottom: 6px; }
   .wordmark { font-size: 19px; }
-  .metro { display: none; }
+  /* Phone: the place name gives way to just the state's abbreviation, still tappable to switch. */
+  .metro #metro-name { display: none; }
+  .metro .metro-st { display: inline; margin-left: 0; }
+  .metro .metro-st::before { content: none; }
   .chip { min-height: 34px; padding: 0 11px; font-size: 13.5px; }
   .alert-banner { min-height: 34px; font-size: 13px; padding: 0 10px; }
   .alert-banner .ab-next { white-space: nowrap; }
@@ -1424,3 +1427,39 @@ body.state-picking { overflow: hidden; }
 .sp-state.sp-here { box-shadow: inset 0 0 0 2px var(--live); }
 .sp-note { margin: 14px 0 0; font-size: 12.5px; color: var(--text-dim); max-width: 70ch; }
 @media (max-width: 480px) { .sp-grid { grid-template-columns: repeat(3, 1fr); } .sp-abbr { font-size: 30px; } }
+
+/* ---------- State switcher in the top bar (Phase 19) ----------
+   The place name is a button: tap to switch states. Quiet like the rest of the chrome — dim text,
+   a small chevron — and brightens on hover/focus so it reads as tappable. */
+button.metro {
+  all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 46vw;
+  cursor: pointer; border-radius: 8px; padding: 6px 8px; margin: -6px -8px; color: var(--text-dim);
+}
+button.metro #metro-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.metro-st { display: none; font-variant-numeric: tabular-nums; letter-spacing: .04em; color: var(--text-dim); }
+button.metro[data-region="true"] .metro-st { display: inline; }
+.metro-st::before { content: "·"; margin-right: 6px; color: var(--line); }
+.metro-chev { width: 12px; height: 12px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: .8; }
+button.metro:hover, button.metro:focus-visible { color: var(--text); background: var(--ink-2); }
+button.metro:hover .metro-st, button.metro:focus-visible .metro-st { color: var(--text); }
+button.metro:focus-visible { outline: 2px solid var(--signal); outline-offset: 0; }
+@media (max-width: 719px) {
+  button.metro::before { content: none; }
+  .brand { gap: 8px; flex: none; }
+  button.metro { flex: none; max-width: none;
+    padding: 6px 8px; margin: 0 0 0 -2px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--text); }
+  button.metro .metro-st { color: var(--text); }
+}
+.sp-recent { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 16px 0 0; }
+.sp-recent-h { margin: 0 4px 0 0; font-size: 12.5px; color: var(--text-dim); }
+.sp-chip { all: unset; box-sizing: border-box; display: inline-flex; align-items: baseline; gap: 7px; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 999px; padding: 7px 13px; font-size: 14px; color: var(--text); background: var(--ink-1); }
+.sp-chip-abbr { font-family: var(--font-display); font-stretch: 62%; font-weight: 800; font-size: 17px; line-height: 1; }
+.sp-chip:hover, .sp-chip:focus-visible { background: var(--ink-2); border-color: var(--text-dim); }
+.sp-chip:focus-visible { outline: 2px solid var(--signal); outline-offset: 1px; }
+/* Narrow phones: the state pill needs the room, so the status pill keeps only its colored dot. The
+   word stays in the accessibility tree, and tapping the dot still opens Data status. */
+@media (max-width: 419px) {
+  .brand-row .status { padding: 0; width: 34px; height: 34px; justify-content: center; }
+  .brand-row .status #status-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
