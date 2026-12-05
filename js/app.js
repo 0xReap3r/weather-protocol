@@ -418,6 +418,7 @@ map.on("load", () => {
     getSpot: () => near.getSpot(), getAlertsFC: () => alertsFC, getRoads: () => reports.roads(),
     openSheet, onPick: pickSpot, onRoute: (p) => route.open(p), toast,
     onChange: () => push?.sync(),
+    onSaved: (p) => push?.offer({ name: p.name, at: p.at }),
   });
   push = initPush({ metro, getPlaces: () => places.list(), toast });
   places.onRender(() => push.render());
@@ -983,6 +984,8 @@ function locateMe() {
       meAt = here;
       meAtTime = Date.now();
       checkDanger();
+      // First time here with alerts off: offer alerts for this spot (saved as "My location").
+      if (inBounds(here, metro.bounds)) push?.offer({ name: t("My location"), at: here, save: () => places?.add(t("My location"), here) });
     },
     (err) => {
       btn.classList.remove("busy");

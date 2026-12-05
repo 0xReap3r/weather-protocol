@@ -404,6 +404,9 @@ export const ES = {
   "California Geological Survey · Cal OES": "Servicio Geológico de California · Cal OES", "Washington Geological Survey (DNR)": "Servicio Geológico de Washington (DNR)",
   "Alaska Division of Geological & Geophysical Surveys": "División de Estudios Geológicos y Geofísicos de Alaska",
   "Tsunami zones layer for California, Oregon, Washington and Alaska, from each state's official tsunami maps.": "Capa Zonas de tsunami para California, Oregón, Washington y Alaska, con los mapas oficiales de tsunami de cada estado.",
+  "Get alerts for this spot? We'll notify this device when a tornado or flood warning covers it.": "¿Recibir alertas para este lugar? Le avisaremos en este dispositivo cuando un aviso de tornado o inundación lo cubra.",
+  "Alerts for this spot": "Alertas para este lugar", "Not now": "Ahora no",
+  "After you use Near me or save a place, StormFront offers to turn on alerts for that spot in one tap.": "Después de usar Cerca de mí o guardar un lugar, StormFront le ofrece activar alertas para ese lugar con un toque.",
   "Lake levels aren't loading right now.": "Los niveles de los lagos no están cargando ahora.", "Loading lakes…": "Cargando lagos…",
   "Daily levels from the Texas Water Development Board. A lake above full is holding flood water; follow the river authority and NWS for releases downstream.":
     "Niveles diarios de la Junta de Desarrollo de Agua de Texas. Un lago por encima de su nivel lleno retiene agua de inundación; siga a la autoridad del río y al NWS sobre descargas río abajo.",
@@ -913,6 +916,8 @@ const ev = (s) => ES_EVENTS[s] || s;
 export const ES_PATTERNS = [
   // Every state (Phase 19): sentences that name the picked state. "@S" stands for any state name.
   SP("^All of @S$", (m) => `Todo ${ste(m[1])}`),
+  [/^Get alerts for (.+)\? We'll notify this device when a tornado or flood warning covers it\.$/, (m) => `¿Recibir alertas para ${m[1]}? Le avisaremos en este dispositivo cuando un aviso de tornado o inundación lo cubra.`],
+  [/^Alerts are on for (.+)\. Change which warnings in My places\.$/, (m) => `Las alertas están activadas para ${m[1]}. Elija qué avisos en Mis lugares.`],
   [/^Tsunami zones turned on — (.+) is in effect\.$/, (m) => `Zonas de tsunami activadas: ${m[1]} vigente.`],
   SP("^Evacuation routes aren't drawn for @S\\. See the state's official map:$", (m) => `Las rutas de evacuación de ${ste(m[1])} no se muestran en el mapa. Vea el mapa oficial del estado:`),
   SP("^@S's evacuation routes ↗$", (m) => `Rutas de evacuación de ${ste(m[1])} ↗`),

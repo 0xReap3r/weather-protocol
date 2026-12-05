@@ -133,6 +133,11 @@
 
   <p id="status-note" class="visually-hidden"></p>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="alert-offer" class="update-bar alert-offer" role="dialog" aria-label="Alerts for this spot" hidden>
+    <span class="ao-text"></span>
+    <button class="update-btn" type="button" data-offer-yes>Turn on alerts</button>
+    <button class="update-x" type="button" data-offer-no aria-label="Not now">×</button>
+  </div>
   <div id="update-bar" class="update-bar" role="status" hidden>
     <span>A new version of the map is ready.</span>
     <button id="update-reload" class="update-btn" type="button">Refresh</button>

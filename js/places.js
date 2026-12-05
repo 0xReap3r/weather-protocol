@@ -15,7 +15,7 @@ function save(list) {
   try { localStorage.setItem(KEY, JSON.stringify(list)); return true; } catch (_) { return false; }
 }
 
-export function initPlaces({ getSpot, getAlertsFC, getRoads, openSheet, onPick, onRoute, toast, onChange }) {
+export function initPlaces({ getSpot, getAlertsFC, getRoads, openSheet, onPick, onRoute, toast, onChange, onSaved }) {
   const root = document.getElementById("places-body");
   let onRender = null;
   let places = load();
@@ -78,6 +78,7 @@ export function initPlaces({ getSpot, getAlertsFC, getRoads, openSheet, onPick, 
       if (!save(places)) toast("Couldn't save on this device. Private browsing can block it.");
       else toast(`Saved ${name}.`);
       onChange?.();
+      onSaved?.({ name, at });
       draftName = "";
       render();
       return;
@@ -91,6 +92,19 @@ export function initPlaces({ getSpot, getAlertsFC, getRoads, openSheet, onPick, 
   });
 
   return {
+    // Save a spot from outside the sheet (the alerts offer after Near me). Skips it when a saved
+    // place is already within about a quarter mile; returns that place or the new one.
+    add(name, at) {
+      places = load();
+      const near = places.find((p) => milesBetween(p.at, at) <= 0.25);
+      if (near) return near;
+      if (places.length >= MAX) return null;
+      const p = { id: Math.random().toString(36).slice(2, 9), name, at: at.map((v) => Number(v.toFixed(5))) };
+      places = [...places, p];
+      save(places);
+      onChange?.();
+      return p;
+    },
     open() { places = load(); render(); openSheet("places", "My places"); },
     list: () => places,
     onRender(fn) { onRender = fn; },

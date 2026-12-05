@@ -29,7 +29,7 @@ export function initPush({ metro, getPlaces, toast }) {
   let st = { on: false, kinds: PUSH_KINDS.filter((k) => k[2]).map((k) => k[0]) };
   try { st = { ...st, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch (_) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (_) {} };
-  let busy = false, note = "";
+  let busy = false, note = "", fromOffer = false;
 
   const supported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 
@@ -66,7 +66,7 @@ export function initPush({ metro, getPlaces, toast }) {
       const sub = await subscription(true);
       await post("/subscribe", { subscription: sub.toJSON(), places: await placesWithCounty(), kinds: st.kinds, lang: LANG });
       st.on = true; save();
-      toast("Alerts are on for your places.");
+      if (!fromOffer) toast("Alerts are on for your places.");
     } catch (e) { note = e.message || "Couldn't turn on alerts."; }
     busy = false; render();
   }
@@ -133,5 +133,42 @@ export function initPush({ metro, getPlaces, toast }) {
     save(); sync();
   });
 
-  return { render, sync, state: () => st };
+  // Offer (Dec 5): right after someone finds their location with Near me, or saves a place, ask once
+  // in a small bar whether to get alerts for it, instead of leaving the switch buried in My places.
+  // "Not now" waits 30 days before asking again; nothing is asked once alerts are on, when the browser
+  // can't do push (or iPhone outside the Home Screen app), or when notifications are blocked.
+  const OFFER_KEY = "stormline.alertOffer.v1";
+  const bar = document.getElementById("alert-offer");
+  let offerFor = null; // { name, at, save }
+  function canOffer() {
+    if (!supported || st.on || busy || Notification.permission === "denied" || !bar) return false;
+    try { const t = Number(localStorage.getItem(OFFER_KEY) || 0); if (Date.now() - t < 30 * 86400000) return false; } catch (_) {}
+    return true;
+  }
+  function offer({ name, at, save: saveIt }) {
+    if (!canOffer()) return;
+    offerFor = { name, at, save: saveIt };
+    bar.querySelector(".ao-text").textContent = saveIt
+      ? "Get alerts for this spot? We'll notify this device when a tornado or flood warning covers it."
+      : `Get alerts for ${name}? We'll notify this device when a tornado or flood warning covers it.`;
+    bar.hidden = false;
+  }
+  function closeOffer(snooze) {
+    bar.hidden = true; offerFor = null;
+    if (snooze) try { localStorage.setItem(OFFER_KEY, String(Date.now())); } catch (_) {}
+  }
+  bar?.addEventListener("click", async (e) => {
+    if (e.target.closest("[data-offer-no]")) return closeOffer(true);
+    if (!e.target.closest("[data-offer-yes]") || !offerFor) return;
+    const o = offerFor;
+    closeOffer(false);
+    if (o.save) o.save(); // Near me: keep this spot as a saved place, so the server has something to match
+    fromOffer = true;
+    await turnOn();
+    fromOffer = false;
+    if (st.on) toast(`Alerts are on for ${o.name}. Change which warnings in My places.`);
+    else if (note) toast(note);
+  });
+
+  return { render, sync, offer, state: () => st };
 }

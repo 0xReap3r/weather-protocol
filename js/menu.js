@@ -31,6 +31,7 @@ const MODES = [
 
 // Newest first. Keep entries short and in plain words.
 const CHANGES = [
+  ["Dec 5, 2026", "After you use Near me or save a place, StormFront offers to turn on alerts for that spot in one tap."],
   ["Dec 5, 2026", "Tsunami zones layer for California, Oregon, Washington and Alaska, from each state's official tsunami maps."],
   ["Dec 4, 2026", "Hawaiʻi: Tsunami zones layer with the state's official evacuation zones. It turns itself on during a tsunami alert, and the side panel tells you when a spot is inside a zone."],
   ["Dec 4, 2026", "Lakes, rain gauges and rail now work outside Texas: Army Corps of Engineers reservoirs (glowing when they're holding floodwater), rain measured today at airport and weather-network gauges in Rain totals, and every agency's light rail, subway, commuter rail and streetcar with flagged stations. Georgia and Louisiana also get their hurricane evacuation routes drawn, and other coastal states link to their official evacuation map from the Hurricanes card."],

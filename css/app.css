@@ -1480,3 +1480,8 @@ button.metro:focus-visible { outline: 2px solid var(--signal); outline-offset: 0
 @media (max-width: 719px) { .beyond-btn { min-height: 34px; padding: 0 10px; } .beyond-btn span { font-size: 12.5px; } }
 .ai-incoming { margin: 0 0 8px; padding: 8px 10px; border-left: 2px solid var(--alert); background: color-mix(in srgb, var(--alert) 10%, transparent); border-radius: 0 6px 6px 0; color: var(--text); font-size: 13.5px; }
 .ai-group { margin: 18px 0 8px; font-size: 13px; font-weight: 600; color: var(--text-dim); }
+
+/* Alerts offer (Dec 5): same pill family as the update bar, but wraps its one sentence. */
+.alert-offer { width: min(560px, calc(100% - 24px)); border-radius: 18px; border-color: var(--line); background: var(--glass-strong); padding: 10px 8px 10px 16px; }
+.alert-offer .ao-text { flex: 1; min-width: 0; line-height: 1.35; }
+.alert-offer .update-btn { flex: none; background: var(--text); color: var(--ink-0); }
