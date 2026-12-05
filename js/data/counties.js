@@ -26,6 +26,18 @@ export function loadCounties(metro) {
   return cache;
 }
 
+// Another state's counties (Phase 19, for multi-state watches and "Show beyond"), cached per state.
+const others = new Map();
+export function loadStateCounties(fips) {
+  fips = String(fips).padStart(2, "0");
+  if (!others.has(fips)) {
+    others.set(fips, fetchJSON(`${API}/geo/counties?state=${fips}`, { timeout: 20000 })
+      .then((fc) => (fc.features || []).map((f) => ({ geoid: f.properties.geoid, geometry: f.geometry })))
+      .catch(() => { others.delete(fips); return []; }));
+  }
+  return others.get(fips);
+}
+
 // Counties touching a [w, s, e, n] box, nearest the box center first, at most `max`.
 export function countiesIn(rows, [w, s, e, n], max = 40) {
   const cx = (w + e) / 2, cy = (s + n) / 2;

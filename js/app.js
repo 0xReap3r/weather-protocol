@@ -1,7 +1,8 @@
 import { isEs, setLang, t, eventName } from "./i18n.js"; // first: Spanish mode translates everything rendered after this
 import { APP, STATE_CHOSEN, IS_TEXAS } from "./config.js";
 import { firstVisitPicker, openStatePicker } from "./statepicker.js";
-import { addStateMask } from "./statearea.js";
+import { addStateMask, setMaskStrength } from "./statearea.js";
+import { stateByAbbr } from "./states.js";
 import { createRegion } from "./region.js";
 import { LAYERS, loadLayerState, saveLayerState, isAvailable } from "./layers.js";
 import { loadAlerts, uniqueAlerts, explainKind } from "./data/alerts.js";
@@ -241,7 +242,7 @@ map.on("load", () => {
     id: "alerts-line",
     type: "line",
     source: "alerts",
-    paint: { "line-color": ["get", "color"], "line-width": ["case", ["get", "storm"], 2, 1.1], "line-opacity": 0.95 },
+    paint: { "line-color": ["get", "color"], "line-width": ["case", ["==", ["get", "storm"], true], 2, 1.1], "line-opacity": 0.95 },
   });
 
   // Pulse ring around warnings and watches (rank 45+) so active events catch the eye.
@@ -517,12 +518,38 @@ function tagGaugeWarn() {
   for (const f of gaugesFC.features) f.properties.warn = storms.some((a) => contains(a.geometry, f.geometry.coordinates));
 }
 
+// "Nearby states" (Phase 19): also show every warning and watch in the states around this one, with
+// the outside-the-state veil nearly lifted. Storms heading in and multi-state watch boxes show either way.
+const BEYOND_KEY = "stormline.beyond.v1";
+let beyond = false;
+try { beyond = localStorage.getItem(BEYOND_KEY) === "1"; } catch (_) {}
+function renderBeyond() {
+  const b = $("#beyond-btn");
+  b.setAttribute("aria-pressed", String(beyond));
+  b.setAttribute("aria-label", beyond ? `Showing states near ${metro.stateName}. Tap to show only ${metro.stateName}.` : `Also show warnings in states near ${metro.stateName}`);
+  setMaskStrength(map, beyond);
+}
+$("#beyond-btn").addEventListener("click", () => {
+  beyond = !beyond;
+  try { localStorage.setItem(BEYOND_KEY, beyond ? "1" : "0"); } catch (_) {}
+  renderBeyond();
+  toast(beyond ? `Showing warnings in states near ${metro.stateName}` : `Showing ${metro.stateName} only`);
+  refreshAlerts();
+});
+map.on("load", renderBeyond);
+
 async function refreshAlerts() {
   try {
-    alertsFC = await loadAlerts(metro);
+    alertsFC = await loadAlerts(metro, { beyond });
     if (isEs) for (const f of alertsFC.features) f.properties.label = eventName(f.properties.event);
+    // On the map, a storm heading in from another state carries its rough time to the state line.
+    for (const f of alertsFC.features) {
+      const p = f.properties;
+      if (p.scope === "incoming" && p.event) p.label = `${p.label || p.event} · ~${p.etaMin} min to ${metro.stateAbbr}`;
+    }
     allAlerts = uniqueAlerts(alertsFC);
-    alertBoxes = alertsFC.features.map((f) => [f.properties.id, geomBox(f.geometry)]);
+    // An incoming storm counts for the area its path sweeps over in the next hour, not just where it is now.
+    alertBoxes = alertsFC.features.map((f) => [f.properties.id, alertsFC.reachBoxes?.[f.properties.id] || geomBox(f.geometry)]);
     alertList = regionAlerts();
     map.getSource("alerts")?.setData(alertsFC);
     tagGaugeWarn();
@@ -559,7 +586,9 @@ function regionBox() {
 function regionAlerts() {
   const [w, s, e, n] = regionBox();
   const ids = new Set(alertBoxes.filter(([, b]) => b[0] <= e && b[2] >= w && b[1] <= n && b[3] >= s).map(([id]) => id));
-  return allAlerts.filter((a) => ids.has(a.id));
+  // The banner and list are about this state: other states' parts of a shared watch and the
+  // "Nearby states" extras are drawn on the map and listed separately, not counted here.
+  return allAlerts.filter((a) => ids.has(a.id) && a.scope !== "beyond" && a.scope !== "watch");
 }
 
 async function refreshGauges() {
@@ -754,13 +783,19 @@ function openAlerts(focusId) {
 }
 function renderAlertList(focusId) {
   const el = $("#alert-list");
-  if (!alertList.length) {
-    el.innerHTML = `<p class="sheet-lead">No active National Weather Service alerts for ${esc(metro.name)} right now. Checked ${esc(ago(feeds.alerts?.at?.toISOString()))}.</p>`;
-    return;
-  }
-  el.innerHTML = alertList
+  const none = `<p class="sheet-lead">No active National Weather Service alerts for ${esc(metro.name)} right now. Checked ${esc(ago(feeds.alerts?.at?.toISOString()))}.</p>`;
+  if (!alertList.length && !(beyond && allAlerts.some((a) => a.scope === "beyond" && a.rank >= 45))) { el.innerHTML = none; return; }
+  const where = (a) => {
+    const from = stateByAbbr(a.fromState)?.name || a.fromState;
+    if (a.scope === "incoming") return `<p class="ai-incoming">In ${esc(from)}, moving toward ${esc(metro.stateName)}. At its current speed and heading it could reach the state line in about ${a.etaMin} min.</p>`;
+    if (a.scope === "near") return `<p class="ai-incoming">In ${esc(from)}, within about 25 miles of ${esc(metro.stateName)}.</p>`;
+    if (a.scope === "beyond") return `<p class="ai-incoming">In ${esc(from)}.</p>`;
+    return "";
+  };
+  const extra = beyond ? allAlerts.filter((a) => a.scope === "beyond" && a.rank >= 45) : [];
+  el.innerHTML = (alertList.length ? "" : none) + [...alertList, ...(extra.length ? [null] : []), ...extra]
     .map(
-      (a) => `
+      (a) => a === null ? `<h3 class="ai-group">In states near ${esc(metro.stateName)}</h3>` : `
     <details class="alert-item" style="--alert:${a.color}" ${a.id === focusId || (!focusId && a === alertList[0]) ? "open" : ""}>
       <summary>
         <span class="ai-swatch" aria-hidden="true"></span>
@@ -770,6 +805,7 @@ function renderAlertList(focusId) {
         </span>
       </summary>
       <div class="ai-body">
+        ${where(a)}
         <p class="ai-area" translate="no">${esc(a.areaDesc)}</p>
         ${(() => { const k = explainKind(a.event); return k ? `<p class="ai-explain"><strong>${t(k.kind)}:</strong> ${t(k.text)}</p>` : ""; })()}
         ${isEs ? `<p class="ai-lang">Official text from the National Weather Service, in English.</p>` : ""}

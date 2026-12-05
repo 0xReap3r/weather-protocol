@@ -1463,3 +1463,20 @@ button.metro:focus-visible { outline: 2px solid var(--signal); outline-offset: 0
   .brand-row .status { padding: 0; width: 34px; height: 34px; justify-content: center; }
   .brand-row .status #status-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
+
+/* ---------- Nearby states (Phase 19) ----------
+   A quiet pill beside the warnings banner. Off: dim like the rest of the chrome. On: frost, the
+   app's one "selected" color, since it changes what the whole map shows. */
+.beyond-btn {
+  flex: none; display: inline-flex; align-items: center; gap: 7px; min-height: 32px; padding: 0 12px; border-radius: 999px;
+  cursor: pointer; font: inherit; font-size: 13px; color: var(--text-dim); background: var(--glass-strong); border: 1px solid var(--line);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+}
+.beyond-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.beyond-btn:hover { color: var(--text); border-color: var(--text-dim); }
+.beyond-btn[aria-pressed="true"] { color: var(--ink-0); background: var(--text); border-color: var(--text); }
+.beyond-btn:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+.status-row:not(:has(> :not([hidden]))) { display: flex; } /* the switch is always there */
+@media (max-width: 719px) { .beyond-btn { min-height: 34px; padding: 0 10px; } .beyond-btn span { font-size: 12.5px; } }
+.ai-incoming { margin: 0 0 8px; padding: 8px 10px; border-left: 2px solid var(--alert); background: color-mix(in srgb, var(--alert) 10%, transparent); border-radius: 0 6px 6px 0; color: var(--text); font-size: 13.5px; }
+.ai-group { margin: 18px 0 8px; font-size: 13px; font-weight: 600; color: var(--text-dim); }

@@ -20,7 +20,17 @@ just "TX ⌄" on phones, where the status pill shrinks to its dot under 420 px) 
 (Tools → Change state); the picker lists up to 4 recent states (`stormline.recentStates.v1`) as
 one-tap chips. Picking reloads the page. Anyone with an older saved setting (`stormline.layers|places|region|search|push|viewMode.*`) is
 put on Texas silently. "Only your state" = the state plus ~25 mi across its border (`STATE.bufferMiles`),
-with a dimmed veil outside the border; the map can still pan out (hurricanes). Texas-only layers stay
+with a dimmed veil outside the border; the map can still pan out (hurricanes). Storms crossing state
+lines (Dec 4, `js/data/alerts.js` `loadAlerts`, each alert tagged `scope`): another state's
+storm-based warning shows if its storm could cross into this state within 60 min at the speed and
+heading in its TIME...MOT...LOC line ("incoming", ETA on the map label and in the list; the swept
+path's box counts for the banner/region via `alertsFC.reachBoxes`), and a tornado or severe
+thunderstorm watch covering this state shows its parts in every state (matched on the national watch
+number in VTEC, `TO.A.0123`; other states' county outlines loaded on demand via `loadStateCounties`).
+NWS is asked for every state within ~80 mi (`reachStates`). The "Nearby states" switch beside the
+warnings banner (`#beyond-btn`, localStorage `stormline.beyond.v1`) also shows everything else
+active in those states and lightens the veil to 0.12; those extras are listed under "In states near
+<state>" and never drive the banner. Keep array/object values off GeoJSON feature properties. Texas-only layers stay
 Texas-only for now; once the rest is built, the plan is to research each state's equivalents (grid
 operator, reservoirs, burn bans, crossings, transit) — that's the next phase, not started.
 Still true from Oct 28: prefer national feeds, so a state is config, not a rewrite.

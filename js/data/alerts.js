@@ -4,8 +4,9 @@
 // fetch the county/zone outline from the NWS zones API and cache it for the session.
 
 import { fetchJSON } from "./fetch.js";
-import { loadCounties } from "./counties.js";
-import { geomInArea, outlineReady } from "../statearea.js";
+import { loadCounties, loadStateCounties } from "./counties.js";
+import { geomInArea, inState, outlineReady } from "../statearea.js";
+import { STATES } from "../states.js";
 
 const NWS = "https://api.weather.gov";
 
@@ -88,12 +89,46 @@ function bboxOfGeometry(g) {
 }
 const overlaps = (a, b) => a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
 
-// The picked state's alerts, plus neighbor states' storm-based polygons (tornado, severe
-// t-storm, flash flood…) that reach within ~25 mi of its border (Phase 19). A neighbor's zone-based
-// alert (a watch, a heat advisory) is left out: if it covers this state too, NWS also lists it
-// under this state's own zones, so it's already here.
-export async function loadAlerts(metro) {
-  const areas = [metro.nwsAlertArea, ...(metro.near || [])].join(",");
+// Storms don't stop at state lines (Phase 19). Besides the picked state's own alerts, this keeps:
+//   "near"      another state's storm-based warning (tornado, severe t-storm, flash flood…) within
+//               ~25 mi of the border
+//   "incoming"  another state's storm-based warning whose storm, at the speed and heading NWS gives
+//               in its TIME...MOT...LOC line, could cross into this state within LOOKAHEAD_MIN
+//   "watch"     the other states' parts of a tornado or severe thunderstorm watch that also covers
+//               this state — SPC numbers each watch once nationally (VTEC TO.A.0123), and every
+//               state's NWS office reissues it under that number
+//   "beyond"    with "Show beyond <state>" on: everything else active in the states around it
+// Neighbor zone-based alerts outside those cases are left out: if one covers this state too, NWS
+// lists it under this state's own zones as well.
+const LOOKAHEAD_MIN = 60;
+const REACH_DEG = 1.3; // ~80 mi: far enough that a 60-kt storm an hour out is still in a listed state
+const ugcState = (p) => (p.geocode?.UGC?.[0] || "").slice(0, 2);
+const watchKey = (p) => {
+  const m = /\.(TO|SV)\.A\.(\d{4})\./.exec(p.parameters?.VTEC?.[0] || "");
+  return m ? `${m[1]}.A.${m[2]}` : null;
+};
+export function reachStates(metro) {
+  const [w, s, e, n] = metro.bounds;
+  return STATES.filter((st) => st.abbr !== metro.stateAbbr && st.bounds[0] - REACH_DEG <= e && st.bounds[2] + REACH_DEG >= w
+    && st.bounds[1] - REACH_DEG <= n && st.bounds[3] + REACH_DEG >= s).map((st) => st.abbr);
+}
+// Slide the warning polygon along the storm's motion in 5-minute steps; the first step where any
+// corner is inside the state is the ETA. Returns { eta, box } (box = the swept area's bounds) or null.
+function sweep(geom, mot) {
+  const pts = geom.type === "Polygon" ? geom.coordinates.flat() : geom.type === "MultiPolygon" ? geom.coordinates.flat(2) : [];
+  const brg = (mot.deg * Math.PI) / 180, mph = mot.kt * 1.15078;
+  let eta = null, box = bboxOfGeometry(geom);
+  for (let t = 5; t <= LOOKAHEAD_MIN; t += 5) {
+    const d = (mph * t) / 60;
+    const moved = pts.map(([x, y]) => [x + (d * Math.sin(brg)) / (69.17 * Math.cos((y * Math.PI) / 180)), y + (d * Math.cos(brg)) / 69.17]);
+    for (const [x, y] of moved) box = [Math.min(box[0], x), Math.min(box[1], y), Math.max(box[2], x), Math.max(box[3], y)];
+    if (eta == null && moved.some(inState)) eta = t;
+  }
+  return eta == null ? null : { eta, box };
+}
+
+export async function loadAlerts(metro, { beyond = false } = {}) {
+  const areas = [metro.nwsAlertArea, ...reachStates(metro)].join(",");
   const [data, counties] = await Promise.all([
     fetchJSON(`${NWS}/alerts/active?area=${areas}`, { timeout: 15000 }),
     loadCounties(metro).catch(() => []),
@@ -103,7 +138,16 @@ export async function loadAlerts(metro) {
   // Zone-based alerts (watches, winter, heat, flood watches) carry county FIPS codes ("SAME"
   // codes like 048113); we draw them with the county outline instead of fetching each zone.
   const byFips = new Map(counties.map((c) => [`0${c.geoid}`, c.geometry]));
+  const ownWatches = new Set((data.features || []).filter((f) => own(f.properties || {})).map((f) => watchKey(f.properties)).filter(Boolean));
+  // Other states' county outlines, loaded only when one of their zone-based alerts is being shown.
+  const countyGeom = async (code) => {
+    if (byFips.has(code)) return byFips.get(code);
+    const fips = code.slice(1, 3);
+    for (const c of await loadStateCounties(fips)) byFips.set(`0${c.geoid}`, c.geometry);
+    return byFips.get(code) || null;
+  };
   const out = [];
+  const reachBoxes = {};
 
   for (const f of data.features || []) {
     const p = f.properties || {};
@@ -112,13 +156,23 @@ export async function loadAlerts(metro) {
 
     let geometries = [];
     const mine = own(p);
-    if (!mine && !(f.geometry && geomInArea(f.geometry))) continue;
+    let scope = mine ? "own" : null, eta = null, reachBox = null;
+    const mot = f.geometry ? parseMotion(p.description) : null;
+    if (!scope && f.geometry && geomInArea(f.geometry)) scope = "near";
+    if (!scope && f.geometry && mot) {
+      const sw = sweep(f.geometry, mot);
+      if (sw) { scope = "incoming"; eta = sw.eta; reachBox = sw.box; }
+    }
+    if (!scope && watchKey(p) && ownWatches.has(watchKey(p))) scope = "watch";
+    if (!scope && beyond) scope = "beyond";
+    if (!scope) continue;
     if (f.geometry) {
       if (!overlaps(bboxOfGeometry(f.geometry), metro.maxBounds)) continue;
       geometries = [f.geometry];
     } else {
       const same = p.geocode?.SAME || [];
-      geometries = same.map((code) => byFips.get(code)).filter(Boolean);
+      geometries = scope === "own" ? same.map((code) => byFips.get(code)).filter(Boolean)
+        : (await Promise.all(same.map(countyGeom))).filter(Boolean);
       if (!geometries.length) {
         // No county codes we know (marine zones, or the county list didn't load): fall back to
         // the NWS zone outlines, a few at most.
@@ -146,13 +200,17 @@ export async function loadAlerts(metro) {
       color: st.color,
       rank: st.rank,
       storm: !!f.geometry, // true = storm-based polygon
+      scope,               // own | near | incoming | watch | beyond (see above)
+      fromState: ugcState(p),
+      ...(eta != null ? { etaMin: eta } : {}),
     };
+    // Kept beside the features, not on them: MapLibre tiles GeoJSON properties as plain values.
+    if (reachBox) reachBoxes[p.id] = reachBox;
     for (const g of geometries) out.push({ type: "Feature", geometry: g, properties: props });
 
     // Storm motion arrow: a separate point feature in the same source, independent of the
     // warning polygon's shape, so the arrow sits where the storm itself was actually reported.
     if (f.geometry) {
-      const mot = parseMotion(p.description);
       if (mot) out.push({
         type: "Feature", geometry: { type: "Point", coordinates: mot.at },
         properties: { id: p.id, motionDeg: mot.deg, motionKt: mot.kt, color: st.color, rank: st.rank },
@@ -162,7 +220,7 @@ export async function loadAlerts(metro) {
 
   // Lower rank first so higher-rank polygons draw on top.
   out.sort((a, b) => a.properties.rank - b.properties.rank);
-  return { type: "FeatureCollection", features: out };
+  return { type: "FeatureCollection", features: out, reachBoxes };
 }
 
 // One entry per alert (polygons for multi-zone alerts collapsed), highest rank first.
