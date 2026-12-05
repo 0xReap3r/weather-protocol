@@ -31,6 +31,7 @@ const MODES = [
 
 // Newest first. Keep entries short and in plain words.
 const CHANGES = [
+  ["Dec 5, 2026", "Tsunami zones layer for California, Oregon, Washington and Alaska, from each state's official tsunami maps."],
   ["Dec 4, 2026", "Hawaiʻi: Tsunami zones layer with the state's official evacuation zones. It turns itself on during a tsunami alert, and the side panel tells you when a spot is inside a zone."],
   ["Dec 4, 2026", "Lakes, rain gauges and rail now work outside Texas: Army Corps of Engineers reservoirs (glowing when they're holding floodwater), rain measured today at airport and weather-network gauges in Rain totals, and every agency's light rail, subway, commuter rail and streetcar with flagged stations. Georgia and Louisiana also get their hurricane evacuation routes drawn, and other coastal states link to their official evacuation map from the Hurricanes card."],
   ["Dec 4, 2026", "Every state: StormFront now covers all 50 states and DC. Pick your state the first time you open it (or change it from the menu), and the map shows just that state plus about 25 miles across the border. A few layers — the ERCOT grid, lakes, rain gauges, burn bans, low-water crossings, DART rail and evacuation routes — are Texas-only for now."],

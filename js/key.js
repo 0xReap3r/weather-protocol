@@ -11,7 +11,7 @@ import { crossingIconSVG } from "./crossings.js";
 import { badgeSVG } from "./markers.js";
 import { STATE, IS_TEXAS } from "./config.js";
 import { isAvailable } from "./layers.js";
-import { TSUNAMI_COLORS } from "./tsunami.js";
+import { tsunamiRows } from "./tsunami.js";
 const mk = (o) => `<span class="key-sw key-ico">${badgeSVG(o, 20)}</span>`;
 
 const esc = (s) =>
@@ -98,8 +98,7 @@ export function renderKey() {
     </ul>`}
     ${isAvailable("tsunami") ? `<h3 class="key-h">Tsunami zones</h3>
     <ul class="key-list">
-      ${row(`<span class="key-sw" style="background:${TSUNAMI_COLORS.evac};opacity:.75"></span>`, "Tsunami evacuation zone", "Leave it in any tsunami warning")}
-      ${row(`<span class="key-sw" style="background:${TSUNAMI_COLORS.extreme};opacity:.5"></span>`, "Extreme tsunami evacuation zone", "Leave it only for an extreme tsunami warning")}
+      ${tsunamiRows().map(([k, c, text]) => { const [name, ...rest] = text.split(": "); return row(`<span class="key-sw" style="background:${c};opacity:${k === "evac" || k === "line" ? 0.75 : 0.5}"></span>`, name, rest.join(": ")); }).join("")}
     </ul>` : ""}
     <ul class="key-list">
       ${STATE.conus ? row(mk({ glyph: "drop", ring: "#7fd4ff" }), "Rain gauge (Rain totals layer)", IS_TEXAS ? "TexMesonet station with the rain it measured" : "Weather station with the rain it measured today") : ""}

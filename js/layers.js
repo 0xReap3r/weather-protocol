@@ -7,6 +7,19 @@
 import { STATE, IS_TEXAS } from "./config.js";
 const tx = (texas, other) => (IS_TEXAS ? texas : other);
 // States outside Texas whose DOT publishes hurricane evacuation routes (drawn by js/tropical.js's EVAC_SOURCES).
+// Tsunami zones: each Pacific state's own data (js/tsunami.js says what each one draws).
+const TSUNAMI_HINTS = {
+  HI: "Hawaiʻi's official tsunami evacuation zones: red to leave in any tsunami warning, amber to leave only in an extreme tsunami warning. Turns itself on when a tsunami alert is in effect.",
+  CA: "California's official tsunami hazard areas: leave them in a tsunami warning. Turns itself on when a tsunami alert is in effect.",
+  OR: "Oregon's official tsunami evacuation zones: red to leave in a tsunami warning for a far-away earthquake, amber to leave right away after a strong earthquake you feel. Turns itself on when a tsunami alert is in effect.",
+  WA: "Outlines where Washington has an official tsunami evacuation map; tap one to open it. Turns itself on when a tsunami alert is in effect.",
+  AK: "How far inland a modeled tsunami reaches in Alaska's mapped coastal communities. Turns itself on when a tsunami alert is in effect.",
+};
+const TSUNAMI_SOURCE = {
+  HI: "State of Hawaiʻi Statewide GIS Program · Hawaiʻi Emergency Management Agency",
+  CA: "California Geological Survey · Cal OES", OR: "Oregon DOGAMI", WA: "Washington Geological Survey (DNR)",
+  AK: "Alaska Division of Geological & Geophysical Surveys",
+};
 const EVAC_STATES = { GA: "Georgia DOT", LA: "Louisiana DOTD · GOHSEP" };
 
 const ALL_LAYERS = [
@@ -124,9 +137,9 @@ const ALL_LAYERS = [
     id: "tsunami",
     tier: "more",
     label: "Tsunami zones",
-    hint: "Hawaiʻi's official tsunami evacuation zones: red to leave in any tsunami warning, amber to leave only in an extreme tsunami warning. Turns itself on when a tsunami alert is in effect.",
-    source: "State of Hawaiʻi Statewide GIS Program · Hawaiʻi Emergency Management Agency",
-    only: "HI",
+    hint: TSUNAMI_HINTS[STATE.abbr],
+    source: TSUNAMI_SOURCE[STATE.abbr],
+    only: ["HI", "CA", "OR", "WA", "AK"],
     phase: 21,
     defaultOn: false,
   },
@@ -181,7 +194,7 @@ const ALL_LAYERS = [
 ];
 
 // What the picked state can show: Texas-only data stays in Texas; lower-48 products skip AK and HI.
-export const layerAvailable = (l) => (!l.only || l.only === STATE.abbr) && (!l.conus || STATE.conus);
+export const layerAvailable = (l) => (!l.only || [].concat(l.only).includes(STATE.abbr)) && (!l.conus || STATE.conus);
 export const LAYERS = ALL_LAYERS.filter(layerAvailable);
 export const isAvailable = (id) => LAYERS.some((l) => l.id === id);
 
