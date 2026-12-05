@@ -223,8 +223,11 @@ map.on("load", () => {
     source: "alerts",
     paint: {
       "line-color": ["get", "color"],
-      "line-width": ["*", ["interpolate", ["linear"], ["zoom"], 5, 3, 10, 7], RANK_GLOW_MUL],
-      "line-blur": ["*", ["interpolate", ["linear"], ["zoom"], 5, 4, 10, 10], RANK_GLOW_MUL],
+      // MapLibre only allows ["zoom"] as the input of a top-level interpolate, so the rank multiplier
+      // goes inside each stop (found Dec 4: the old ["*", interpolate, …] form was rejected outright,
+      // and the glow never drew).
+      "line-width": ["interpolate", ["linear"], ["zoom"], 5, ["*", 3, RANK_GLOW_MUL], 10, ["*", 7, RANK_GLOW_MUL]],
+      "line-blur": ["interpolate", ["linear"], ["zoom"], 5, ["*", 4, RANK_GLOW_MUL], 10, ["*", 10, RANK_GLOW_MUL]],
       "line-opacity": RANK_GLOW_OPACITY,
     },
   });

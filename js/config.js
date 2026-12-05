@@ -113,11 +113,12 @@ export function saveState(abbr) {
 // Zoom that fits the bounds in the current window (Web Mercator), so a small state and a huge one
 // both open framed.
 function zoomFor([w, s, e, n]) {
-  const W = (typeof innerWidth === "number" ? innerWidth : 1200) * 0.9;
+  const vw = typeof innerWidth === "number" ? innerWidth : 1200;
+  const W = (vw >= 960 ? vw - 432 : vw) * 0.9; // desktop: the area panel covers the right 432 px (app.js setPadding)
   const H = (typeof innerHeight === "number" ? innerHeight : 800) * 0.7;
   const y = (lat) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
-  const zx = Math.log2((W * 360) / (256 * Math.max(e - w, 0.05)));
-  const zy = Math.log2((H * 2 * Math.PI) / (256 * Math.max(y(n) - y(s), 0.002)));
+  const zx = Math.log2((W * 360) / (512 * Math.max(e - w, 0.05))); // MapLibre: the world is 512 px wide at zoom 0
+  const zy = Math.log2((H * 2 * Math.PI) / (512 * Math.max(y(n) - y(s), 0.002)));
   return Math.max(2.5, Math.min(11, Math.min(zx, zy) - 0.2));
 }
 

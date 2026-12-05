@@ -80,7 +80,6 @@ export function geomInArea(g) {
 }
 
 export function addStateMask(map) {
-  const world = [[-360, -85], [360, -85], [360, 85], [-360, 85], [-360, -85]];
   map.addSource("state-mask", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
   map.addSource("state-line", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
   // Top of the stack: outside the state, labels and data dim along with the basemap.
@@ -89,8 +88,16 @@ export function addStateMask(map) {
     paint: { "line-color": "#c9d6e2", "line-width": ["interpolate", ["linear"], ["zoom"], 4, 1, 9, 1.8], "line-opacity": 0.55 } });
   outlineReady.then((f) => {
     if (!f) return;
-    // One polygon: the world with every piece of the state cut out as a hole.
-    const holes = outline.map((poly) => poly[0]);
+    // The veil is exactly one world wide: MapLibre's tiler wraps anything past ±180° back onto the map
+    // as a copy without the holes, which would cover the state again. Alaska's Aleutians run past
+    // -180°, so its world starts a little further west.
+    const west = Math.min(-180, Math.floor(Math.min(...rings.map((r) => Math.min(...r.map((p) => p[0]))))) - 1);
+    const world = [[west, -85], [west + 360, -85], [west + 360, 85], [west, 85], [west, -85]];
+    // One polygon: the world with every piece of the state cut out as a hole. MapLibre only treats a
+    // ring as a hole when it winds the opposite way to the outer ring, so force that.
+    const area = (r) => r.reduce((a, [x1, y1], i) => { const [x2, y2] = r[(i + 1) % r.length]; return a + (x1 * y2 - x2 * y1); }, 0);
+    const worldSign = Math.sign(area(world));
+    const holes = outline.map((poly) => (Math.sign(area(poly[0])) === worldSign ? poly[0].slice().reverse() : poly[0]));
     map.getSource("state-mask")?.setData({ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [world, ...holes] } });
     map.getSource("state-line")?.setData(f);
   });

@@ -1,6 +1,6 @@
 # StormFront (weather-protocol) — project notes
 
-Live severe-weather situational map for Texas (started as a Dallas–Fort Worth pilot), inspired by the Bangkok flood map
+Live severe-weather situational map for all 50 states + DC (started as a Dallas–Fort Worth pilot, then all of Texas), inspired by the Bangkok flood map
 (situational-bangkok-flood.web.app). Final name "StormFront" (decided Oct 31, 2026) — it lives in
 `js/config.js` (`APP.name`), `manifest.webmanifest` and `<title>` in `index.html`; also hardcoded into
 the legal pages, push-notification text and each Worker's User-Agent string, all updated together when
@@ -8,15 +8,20 @@ the name changed. Internal namespacing (the `stormline.*` localStorage keys, `wi
 globals in app.js's own modules) deliberately keeps its old lowercase prefix — renaming it would wipe
 every existing visitor's saved places/settings for no user-facing benefit, so leave it alone.
 
-Decision Oct 31: StormFront is meant to be a free community page for Texans — everyone gets full
+Decision Oct 31: StormFront is meant to be a free community page (for Texans then; everyone since Dec 4) — everyone gets full
 access, no accounts or paywall, funded by voluntary donations (`APP.donateUrl`, still a placeholder
 Ko-fi link). Keep that framing in mind for anything gated, paid, or account-only: it doesn't fit here
 unless the user says otherwise.
 
-Decision Oct 28: Texas only. DFW pilot → all of Texas (Phase 9, done) → go deeper in Texas
-(Texas-only data, Spanish, hurricane and wildfire seasons, Texas partners). No state-by-state
-expansion planned, but keep the code national-ready: statewide settings live in `STATE`, named
-areas in `REGIONS` (config.js); prefer national feeds so a neighbor state would be config, not rewrites.
+Decision Dec 4 (Phase 19, replaces the Oct 28 "Texas only" decision): every state. A visitor picks a
+state on first visit (`js/statepicker.js`; "Use my location" pre-fills it, asked only on tap), saved in
+localStorage `stormline.state.v1`, changeable from the menu (Tools → Change state); picking reloads the
+page. Anyone with an older saved setting (`stormline.layers|places|region|search|push|viewMode.*`) is
+put on Texas silently. "Only your state" = the state plus ~25 mi across its border (`STATE.bufferMiles`),
+with a dimmed veil outside the border; the map can still pan out (hurricanes). Texas-only layers stay
+Texas-only for now; once the rest is built, the plan is to research each state's equivalents (grid
+operator, reservoirs, burn bans, crossings, transit) — that's the next phase, not started.
+Still true from Oct 28: prefer national feeds, so a state is config, not a rewrite.
 
 Decision Oct 31: deploying via Netlify (its built-in Forms feature powers the suggestion box below —
 no backend of our own to run). The Cloudflare Worker (`weather-protocol.protocolxv-dev.workers.dev`)
@@ -84,10 +89,14 @@ Run locally: `npx serve .` then open http://localhost:3000.
 - Calm-layout rules (Oct 28 review): secondary layers (`tier: "more"` in layers.js) only show as chips while on, plus a "More layers" chip; legend cards are an accordion (one open; folded = name only; phone = one scrolling row); legend notes are one short line; area-panel top is for real hazards only, routine facts (burn ban, nearby low-water crossings) are quiet one-liners lower down (`getQuietHTML`)
 - `js/markers.js` — the map's one marker language: a small round badge (dark core, colored status ring, white line pictogram from `GLYPHS`) drawn on canvas and added as `mk-<id>` images (`badge()`), plus `badgeSVG()` for legends/key/panels. Used by gauges (ring = flood stage; zoomed out < 9 only action+ get badges, the rest are dots), lakes, TexMesonet rain gauges, low-water crossings, fires, DART stations and neighbor reports (dashed ring = 1 unconfirmed report). New point layers should use it rather than plain circles. `ICON_SIZE` keeps growing past zoom 13 (to 17) instead of capping, so a badge doesn't look smaller as the rest of the map scales up around it; per-layer ramps (gauges, crossings, fires, rain totals, reports, transit) were bumped the same way — keep new ramps consistent with it
 - Storm pulse: a white `circle` layer (`*-stormpulse`, e.g. `gauges-stormpulse`, `crossings-stormpulse`, `transit-stormpulse`) sits under a badge and is filtered to that layer's own "this spot is inside a serious active alert" property (gauges: `warn`, tagged in `app.js` `tagGaugeWarn()` from `alertsFC` rank ≥ 45 via `contains()`; crossings: `warn` from its own flood-alert check; transit: `flagged`). All three are driven by the single shared animation clock in `app.js` (`startPulse`/`STORM_PULSE_LAYERS`), which already pulses `gauges-pulse` (flood-stage ring) and `alerts-pulse` (warning outline) and respects `prefers-reduced-motion`. A new storm-pulse layer only needs a `warn`-like boolean property and its id added to `STORM_PULSE_LAYERS`
-- `js/config.js` — app name, disclaimer, basemap, `STATE` (Texas bounds, FIPS, refresh), `REGIONS` (20 named areas with radius and ERCOT flag), `GAUGE_NAMES` (friendly names for DFW gauges), legacy `METROS.dfw`
-- `js/region.js` — `metro` facade used everywhere: current region by map center (name, center, radius, gridErcot), statewide bounds, `cities` (all towns 2,500+), `regionCities` (top 30 nearby), `counties` (names near the region)
-- `worker/geo.js` — `/api/gauges?state=TX` (all NOAA gauges, 5 min), `/api/geo/counties?state=48`, `/api/geo/cities?state=48` (7 days), edge-cached with D1 fallback
-- `js/layers.js` — layer chips and which phase connects each
+- `js/config.js` — app name, disclaimer, basemap, `STATE` built from the saved pick (`STATE_CHOSEN`, `saveState`, `IS_TEXAS`; bounds, `bufferBounds`, `near` neighbor states, `conus`, a `view` whose zoom fits the window — MapLibre's world is 512 px at zoom 0 and the desktop panel covers 432 px; Texas keeps its hand-tuned view/maxBounds), `REGIONS` (Texas's 20 named areas, empty elsewhere), `GAUGE_NAMES` (friendly names for DFW gauges), legacy `METROS.dfw`
+- `js/states.js` + `data/states/<abbr>.json` — Phase 19: the 51 states (abbr, name, FIPS, bounds, `near` = states within ~25 mi, `conus: false` for AK/HI) and simplified outlines, generated from us-atlas 3.0.1 (Census 1:10m cartographic boundaries; the Census TIGERweb host isn't reachable from Claude's workspace). Alaska's longitudes past the date line are shifted to < -180. Also imported by the Worker (`worker/geo.js`, `worker/national.js`) — one list for both sides
+- `js/statearea.js` — Phase 19: the picked state's outline: `inArea(pt)` (inside or within 25 mi), `geomInArea(geom)`, `inState(pt)`, and `addStateMask(map)` (a 0.5-opacity dark veil over everything outside the state + a crisp state line, added right after the basemap so data layers with a `beforeId` sit under it). The veil polygon must be exactly one world wide (MapLibre's tiler wraps anything past ±180° back as a copy without the holes) and its holes must wind opposite to the outer ring — both found live Dec 4
+- `js/statepicker.js` — first-visit picker (app.js awaits it before anything loads) and Change state; big condensed postal codes are its one bold element (styles at the end of app.css)
+- `js/region.js` — `metro` facade used everywhere: current region by map center (name, center, radius, gridErcot — always false outside Texas), statewide bounds/`bufferBounds`/`near`/`conus`, `cities` (all towns 2,500+), `regionCities` (top 30 nearby), `counties` (names near the region). Outside Texas, regions are built from the state's biggest cities once the town list loads (40,000+, ≥70 km apart, up to 14)
+- `worker/geo.js` — `/api/gauges?state=XX` (all NOAA gauges in the state's box + 0.4°, 5 min; the page trims to the buffer), `/api/geo/counties?state=FIPS`, `/api/geo/cities?state=FIPS` (7 days), edge-cached with D1 fallback; any state in js/states.js
+- `worker/national.js` — Phase 19: `/api/geo/geocode?state=XX&q=` (Census geocoder, matches in that state only, edge cache only) and `/api/geo/shelters?state=XX` (FEMA open shelters, 10 min). `/api/tx/geocode` and `/api/tx/shelters` remain as Texas aliases
+- `js/layers.js` — layer chips and which phase connects each. Phase 19: `only: "TX"` (grid, lakes, transit) and `conus: true` (radar, storms, rain totals, mesoscale, winter severity, storm shape) decide what a state shows; `LAYERS` is already filtered, `isAvailable(id)` gates module init in app.js. Sub-features gated with `IS_TEXAS` inside their modules: low-water crossings (Rivers), TexMesonet stations (Rain totals), burn bans (Fires), TxDOT evacuation routes (Hurricanes). Texas keeps its exact original wording (so its Spanish still matches); other states get `tx(texas, other)` variants. Saved layer state merges, so a Texas-only setting survives a visit to another state
 - `js/app.js` — map, layers, status badge, sheets, pulse animation, PWA
 - `js/near.js` — "Near you" area panel (verdict, rain now, 12-hr rain chance, nearest gauges)
 - `js/radar.js` — radar as rain drops: reads IEM tile pixels, palette index → dBZ (index×0.5−32.5), drops on a map-anchored grid, 6-frame loop
@@ -105,7 +114,7 @@ Run locally: `npx serve .` then open http://localhost:3000.
 - `js/route.js` — Check a route: OSRM public demo router → warnings crossed + reported roads within 120 m
 - `worker/index.js` — Cloudflare Worker for `/api/*` only (`run_worker_first`); everything else is static assets
 - `js/grid.js` — Grid chip: ERCOT pill under the warnings banner + detail sheet; uses `APP.apiBase` off the live site
-- `worker/push.js` — push alerts: D1 tables `subs`/`seen`/`inbox` (auto-created), cron every minute checks NWS for new storm warnings, empty VAPID pushes; SW fetches `/api/push/inbox`. Secret `VAPID_PRIVATE_KEY` (dashboard only), public key in `wrangler.jsonc` vars
+- `worker/push.js` — push alerts: D1 tables `subs`/`seen`/`inbox` (auto-created), cron every minute checks NWS nationwide (event-filtered, no `area`) for new storm warnings, empty VAPID pushes; SW fetches `/api/push/inbox`. Places carry a `state` (pre-Phase-19 ones = TX); a county match also needs the alert's UGC state, since county names repeat across states. "Until" times are the clock time NWS wrote (issuing office's zone). Secret `VAPID_PRIVATE_KEY` (dashboard only), public key in `wrangler.jsonc` vars
 - `worker/health.js` — every 10 min (second cron): probes each data source into D1 `health`, runs Supabase `reports_cleanup` (keeps the free project awake); `/api/status` feeds the Data status sheet
 - `privacy.html`, `terms.html` (+ `css/legal.css`) — DRAFT legal pages, need lawyer review before public promotion
 - `js/push.js` — "Alerts on this device" card in My places (subscribe/test/off, kinds)
@@ -123,18 +132,20 @@ Run locally: `npx serve .` then open http://localhost:3000.
 - `js/wssi.js` — Winter severity chip (Phase 16): WPC's 3-day Winter Storm Severity Index, Overall Impact drawn on the map (glow on Major/Extreme), with Ice/Snow/Blowing Snow component breakdown in the sheet and a quiet area-panel line (`nearHTML`) via `contains()` from near.js
 - `js/suggest.js` — Suggestion box (menu, Neighbors): category + message + optional email, posts to Netlify Forms over `fetch`. No server of our own — needs a static, hidden duplicate `<form data-netlify="true" name="suggestions">` in `index.html` so Netlify's build-time bot can detect the form (it can't see one JS builds at runtime); only actually delivers once the site is served by Netlify, so local dev and the current Workers deployment show a "couldn't send" message instead
 - `js/crossings.js` — Phase 14c: statewide low-water crossing inventory (8,339 points) from TxGIO `feature.geographic.texas.gov/arcgis/rest/services/Basemap/Low_Water_Crossing/MapServer/0` (CORS OK, max 2,000 per query), loaded in 0.25° cells; drawn with the Rivers chip from zoom 10 as yellow diamond signs, red + glow inside a Flood/Flash Flood warning or emergency; area panel lists crossings within 2 mi (moves under the verdict when one is inside a flood warning). Locations only: never show "open"/"safe"
-- Map `maxBounds` (config `STATE`) is wide on purpose ([-124, 10, -76, 39]) so Gulf and eastern Pacific storms can be followed
+- Map `maxBounds` (config `STATE`) is wide on purpose so hurricanes can be followed: Texas keeps [-124, 10, -76, 39]; other states get their bounds padded 18° east/west, 14° south, 6° north
 - `js/app.js` also: fast alert polling (60 s during active weather), "you're inside the warning" bar (`#danger-bar`) from the Near me location
-- `supabase/migrations/` — run in order on an existing project (002 adds hail + damage kinds)
+- `supabase/migrations/` — run in order on an existing project (002 adds hail + damage kinds, 003 Texas bounds, 005 widens report bounds to all 50 states + DC — **needs running by hand in the SQL Editor**; until then reports outside Texas are refused. 004 is reserved for the tabled "Unusual activity" incidents branch, whose incidents table is still Texas-bounded and Texas-worded)
 - `supabase/schema.sql` — tables, RLS, rate limit, expiry, flags, public `report_cells` view
 - `js/data/` — one module per data source; `fetch.js` adds timeouts
 - `sw.js` — offline app shell (network first); bump `VERSION` whenever shell files change. A new version shows open pages a "new version ready · Refresh" bar (`#update-bar`, app.js)
 
 ## Debugging
-In the browser console: `stormlineMap`, `stormlineNear`, `stormlineDemo()` / `stormlineDemo('tornado')` (fake warning around the map center + gauge; with Near me inside it, shows the danger bar), `stormlinePolling()`, `stormlineTropical.storms()`, `stormlineFires.list()`, `stormlineLakes`, `stormlineCrossings.warned()`, `stormlineI18n.misses()`, `stormlineStorms.demo()` (made-up Marginal→High outlook around the region, with the Storms chip on), and in demo mode `stormlineReports.store.simulate([lng,lat], 'flood', 2, 3)` to add fake neighbors.
+In the browser console: `localStorage.removeItem("stormline.state.v1")` then clearing other `stormline.*` keys shows the first-visit picker again; `stormlineMap`, `stormlineNear`, `stormlineDemo()` / `stormlineDemo('tornado')` (fake warning around the map center + gauge; with Near me inside it, shows the danger bar), `stormlinePolling()`, `stormlineTropical.storms()`, `stormlineFires.list()`, `stormlineLakes`, `stormlineCrossings.warned()`, `stormlineI18n.misses()`, `stormlineStorms.demo()` (made-up Marginal→High outlook around the region, with the Storms chip on), and in demo mode `stormlineReports.store.simulate([lng,lat], 'flood', 2, 3)` to add fake neighbors.
 
 ## Revisit later (full list in the build plan doc, "Revisit later" section)
 - No free feed yet: TEXRail / Trinity Metro lines, low-water crossings (Fort Worth HWWS is on OneRain), TxDOT closures (DriveTexas), DART live service alerts, Oncor outages. Don't scrape; outreach is deferred.
 - Report photos/moderation history not built. Push: free plan caps ~35 pushes per minute-run (50 subrequests); fine for the pilot, revisit if subscribers grow.
 - Mobile pass 1 done Oct 25 (`js/legends.js` folds legend cards, folded by default < 720 px; status row; icon-only FABs). Real-phone use confirmed by the owner (Oct 28, a week of daily use).
+- Next phase (asked for Dec 4): other states' equivalents of the Texas-only layers — grid operators (CAISO, PJM, MISO, NYISO, ISO-NE, SPP…), reservoirs, state burn bans, low-water crossings, transit, evacuation routes. Free public feeds only; many states won't have one.
+- Cloudflare Workers Builds fails on every non-`main` branch commit (seen Dec 4 back to at least Nov 2, including branches that later merged fine) — so there are no branch previews; the Worker bundles fine locally (`npx wrangler deploy --dry-run`). Test branches in headless Chromium or after merging.
 - Housekeeping: final name decided (StormFront, Oct 31); lawyer review of privacy.html/terms.html still open. (Report cleanup + Supabase keep-alive now run from the Worker every 10 min.)
