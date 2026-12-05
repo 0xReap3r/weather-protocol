@@ -1165,7 +1165,7 @@ setInterval(() => rainSoFar.clear(), 30 * 60 * 1000); // estimates refresh hourl
 function stationsHTML(pt) {
   const list = transit?.flaggedNear(pt, 1.5) || [];
   if (!list.length) return "";
-  return `<h3 class="near-h">DART stations <span class="near-h-note">within 1.5 mi</span></h3>
+  return `<h3 class="near-h">${IS_TEXAS ? "DART stations" : "Rail stations"} <span class="near-h-note">within 1.5 mi</span></h3>
     <ul class="near-list">${list.slice(0, 3).map((s) => `<li><button type="button" class="nr-row road-row" style="--rc:${s.flags.some((f) => f.type === "warning") ? "#ff3b3b" : "#4fb3ff"}" data-station-open="${esc(s.id)}">
       <span class="nr-dot"></span><span class="nr-text"><span class="nr-what">${esc(s.name)}</span><span class="nr-meta">${esc(s.flags[0].text)}</span></span><span class="road-go" aria-hidden="true">›</span></button></li>`).join("")}</ul>`;
 }

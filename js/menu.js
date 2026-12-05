@@ -31,6 +31,7 @@ const MODES = [
 
 // Newest first. Keep entries short and in plain words.
 const CHANGES = [
+  ["Dec 4, 2026", "Lakes, rain gauges and rail now work outside Texas: Army Corps of Engineers reservoirs (glowing when they're holding floodwater), rain measured today at airport and weather-network gauges in Rain totals, and every agency's light rail, subway, commuter rail and streetcar with flagged stations."],
   ["Dec 4, 2026", "Every state: StormFront now covers all 50 states and DC. Pick your state the first time you open it (or change it from the menu), and the map shows just that state plus about 25 miles across the border. A few layers — the ERCOT grid, lakes, rain gauges, burn bans, low-water crossings, DART rail and evacuation routes — are Texas-only for now."],
   ["Nov 2, 2026", "Storm shape layer: the real radar reflectivity as a solid color fill, so you can see a storm's actual size, shape and heaviest core, not just its warning box. In the Tornadoes/storms and Storm chasing presets, or turn it on yourself in More layers. Alerts also now explain what a Watch, Warning, Advisory or Emergency actually means."],
   ["Oct 31, 2026", "Winter severity layer: NOAA's 3-day Winter Storm Severity Index (ice, snow, blowing snow), plus rain now telling you when it's actually snow or freezing rain."],
@@ -118,7 +119,7 @@ export function initMenu({ appName, getLayerState, applyPreset, actions, getFeed
             ${item("feed", "news", "What's happened")}
             ${item("area", "area", "This area")}
             ${item("avoid", "avoid", "Roads to avoid")}
-            ${isAvailable("transit") ? item("rail", "rail", "Rail (DART)") : ""}
+            ${isAvailable("transit") ? item("rail", "rail", IS_TEXAS ? "Rail (DART)" : "Rail") : ""}
             ${isAvailable("grid") ? item("grid", "info", "Texas power grid") : ""}
           </ul>
         </section>

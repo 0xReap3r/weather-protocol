@@ -10,6 +10,7 @@ import { LAKE_COLORS } from "./lakes.js";
 import { crossingIconSVG } from "./crossings.js";
 import { badgeSVG } from "./markers.js";
 import { STATE, IS_TEXAS } from "./config.js";
+import { isAvailable } from "./layers.js";
 const mk = (o) => `<span class="key-sw key-ico">${badgeSVG(o, 20)}</span>`;
 
 const esc = (s) =>
@@ -89,9 +90,13 @@ export function renderKey() {
       ${row(mk({ glyph: "lake", ring: LAKE_COLORS.full }), "Near full", "Water-supply lake close to its normal full level")}
       ${row(mk({ glyph: "lake", ring: LAKE_COLORS.over, ink: LAKE_COLORS.over }), "Above full", "Holding flood water; dams may release it downstream")}
       ${row(mk({ glyph: "lake", ring: LAKE_COLORS.flood }), "Flood-control reservoir", "Kept mostly empty; fills only in floods")}
-    </ul>` : ""}
+    </ul>` : `<h3 class="key-h">Lakes</h3>
     <ul class="key-list">
-      ${IS_TEXAS ? row(mk({ glyph: "drop", ring: "#7fd4ff" }), "Rain gauge (Rain totals layer)", "TexMesonet station with the rain it measured") : ""}
+      ${row(mk({ glyph: "lake", ring: LAKE_COLORS.mid }), "Army Corps lake", "Tap for its level and how much it's releasing")}
+      ${row(mk({ glyph: "lake", ring: LAKE_COLORS.over, ink: LAKE_COLORS.over }), "Holding floodwater", "Dams may release it downstream")}
+    </ul>`}
+    <ul class="key-list">
+      ${STATE.conus ? row(mk({ glyph: "drop", ring: "#7fd4ff" }), "Rain gauge (Rain totals layer)", IS_TEXAS ? "TexMesonet station with the rain it measured" : "Weather station with the rain it measured today") : ""}
     </ul>
 
     <h3 class="key-h">Rivers and lakes</h3>
@@ -127,11 +132,11 @@ export function renderKey() {
       ${row(mk({ glyph: "tree", ring: "#ff8fa3" }), "Storm damage", "Trees down, roof damage or power lines down. Fades after 24 hours.")}
     </ul>
 
-    ${IS_TEXAS ? `<h3 class="key-h">Rail (DART)</h3>
+    ${isAvailable("transit") ? `<h3 class="key-h">${IS_TEXAS ? "Rail (DART)" : "Rail"}</h3>
     <ul class="key-list">
       ${row('<span class="key-sw key-rail" style="--c:#198BC3"></span>', "Rail lines", "In each line's own color.")}
       ${row(mk({ glyph: "train", ring: "#c9d3dc" }), "Station")}
-      ${row(mk({ glyph: "train", ring: "#ff3b3b", fill: "#4a1010" }), "Station inside a warning", "A flood or tornado warning covers it. Check DART before you go.")}
+      ${row(mk({ glyph: "train", ring: "#ff3b3b", fill: "#4a1010" }), "Station inside a warning", IS_TEXAS ? "A flood or tornado warning covers it. Check DART before you go." : "A flood or tornado warning covers it. Check your transit agency before you go.")}
       ${row(mk({ glyph: "train", ring: "#4fb3ff" }), "Flooding confirmed nearby", "Neighbors confirm a flooded road within a few blocks.")}
     </ul>` : ""}
 

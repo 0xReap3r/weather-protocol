@@ -1,7 +1,10 @@
 // Rail layer: DART lines and stations, with stations flagged when an official flood or tornado
 // warning covers them or neighbors confirm flooding close by. A flag means "check before you go",
-// never "closed" or "open": service status comes from DART only.
-import { loadTransit, DART_ALERTS_URL, DART_WINTER_URL } from "./data/transit.js";
+// never "closed" or "open": service status comes from DART only. Other states (Dec 4) get every
+// agency's rail from the National Transit Map, loaded only once the Rail layer is turned on.
+import { loadTransit, loadNationalRail, DART_ALERTS_URL, DART_WINTER_URL } from "./data/transit.js";
+import { IS_TEXAS, STATE } from "./config.js";
+import { inArea, geomInArea, outlineReady } from "./statearea.js";
 import { contains, milesBetween } from "./near.js";
 import { badge } from "./markers.js";
 
@@ -98,7 +101,7 @@ export function initTransit({ map, beforeId, getAlertsFC, getRoadCells, openShee
   let loading = null;
   function ensureLoaded() {
     if (data || loading) return loading;
-    loading = loadTransit()
+    loading = (IS_TEXAS ? loadTransit() : outlineReady.then(() => loadNationalRail({ bbox: STATE.bufferBounds, inArea, geomInArea })))
       .then((d) => { data = d; draw(); })
       .catch(() => {})
       .finally(() => (loading = null));
@@ -114,14 +117,16 @@ export function initTransit({ map, beforeId, getAlertsFC, getRoadCells, openShee
       <div class="st-lines">${s.lines.map((l) => `<span class="st-line" style="--lc:${l.color}">${esc(l.line)}</span>`).join("") || '<span class="near-note">Line info unavailable</span>'}</div>
       ${f.length
         ? `<ul class="near-list st-flags">${f.map((x) => `<li class="nr-row" style="--rc:${FLAG_COLOR[x.type]}"><span class="nr-dot"></span><span class="nr-text"><span class="nr-what">${esc(x.text)}</span></span></li>`).join("")}</ul>
-           <p class="near-note">Check DART before you travel. Trains can be held or replaced by buses during flooding, storms and ice.</p>`
-        : `<p class="near-note">No flood or tornado warning covers this station and no neighbor has confirmed flooding nearby. That's not a service status: check DART before you travel.</p>`}
+           <p class="near-note">${data.national ? "Check your transit agency before you travel." : "Check DART before you travel."} Trains can be held or replaced by buses during flooding, storms and ice.</p>`
+        : `<p class="near-note">No flood or tornado warning covers this station and no neighbor has confirmed flooding nearby. That's not a service status: ${data.national ? "check your transit agency before you travel." : "check DART before you travel."}</p>`}
+      ${data.national ? `<div class="near-actions"><button type="button" class="near-btn" data-station-pin="${s.at.join(",")}">Show this area</button></div>
+      <p class="sheet-small">Lines and stations from the agencies' schedule data, gathered in the National Transit Map (U.S. Bureau of Transportation Statistics). Flags come from NWS warnings and neighbor reports, not from the transit agency.</p>` : `
       <div class="near-actions">
         <a class="near-btn" href="${DART_ALERTS_URL}" target="_blank" rel="noopener">DART service alerts</a>
         <a class="near-btn" href="${DART_WINTER_URL}" target="_blank" rel="noopener">Winter weather plan</a>
         <button type="button" class="near-btn" data-station-pin="${s.at.join(",")}">Show this area</button>
       </div>
-      <p class="sheet-small">Lines and stations from DART's published schedule data. Flags come from NWS warnings and neighbor reports, not from DART.</p>`;
+      <p class="sheet-small">Lines and stations from DART's published schedule data. Flags come from NWS warnings and neighbor reports, not from DART.</p>`}`;
     openSheet("station", s.name);
   }
 
@@ -132,7 +137,7 @@ export function initTransit({ map, beforeId, getAlertsFC, getRoadCells, openShee
   map.on("mouseenter", "transit-station", () => (map.getCanvas().style.cursor = "pointer"));
   map.on("mouseleave", "transit-station", () => (map.getCanvas().style.cursor = ""));
 
-  ensureLoaded(); // stations feed the side panel's flags even while the Rail layer is off
+  if (IS_TEXAS) ensureLoaded(); // DART stations feed the side panel's flags even while the Rail layer is off (it's small)
 
   return {
     layerIds: ["transit-line-case", "transit-line", "transit-stormpulse", "transit-station", "transit-station-label"],

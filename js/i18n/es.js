@@ -338,6 +338,20 @@ export const ES = {
   "Rain today is what this gauge has measured since midnight local time.": "La lluvia de hoy es lo que este pluviómetro ha medido desde la medianoche, hora local.",
   "Gusts to {0} mph.": "Ráfagas de hasta {0} mph.", "(over 2 hours old)": "(de hace más de 2 horas)",
   "Measured by a rain gauge at this station, collected by the": "Medido por un pluviómetro en esta estación, recopilado por el",
+  "Army Corps lake": "Lago del Cuerpo de Ingenieros", "Tap for its level and how much it's releasing": "Tóquelo para ver su nivel y cuánto está soltando",
+  "Holding floodwater": "Retiene agua de inundación", "Dams may release it downstream": "Las presas podrían soltarla río abajo",
+  "Weather station with the rain it measured today": "Estación meteorológica con la lluvia que midió hoy",
+  "Rail stations": "Estaciones de tren",
+  "A flood or tornado warning covers it. Check your transit agency before you go.": "Un aviso de inundación o tornado la cubre. Consulte a su agencia de transporte antes de ir.",
+  "Check your transit agency before you travel.": "Consulte a su agencia de transporte antes de viajar.",
+  "check your transit agency before you travel.": "consulte a su agencia de transporte antes de viajar.",
+  "Lines and stations from the agencies' schedule data, gathered in the National Transit Map (U.S. Bureau of Transportation Statistics). Flags come from NWS warnings and neighbor reports, not from the transit agency.":
+    "Líneas y estaciones de los datos de horarios de las agencias, reunidos en el Mapa Nacional de Transporte (Oficina de Estadísticas de Transporte de EE. UU.). Las marcas vienen de avisos del NWS y reportes de vecinos, no de la agencia de transporte.",
+  "Light rail, subway, commuter rail and streetcar lines in and near the state. Stations are flagged when a flood or tornado warning covers them or neighbors confirm flooding nearby.":
+    "Líneas de tren ligero, metro, tren de cercanías y tranvía en el estado y cerca. Las estaciones se marcan cuando un aviso de inundación o tornado las cubre o los vecinos confirman inundaciones cerca.",
+  "National Transit Map (BTS), from agencies' schedule data": "Mapa Nacional de Transporte (BTS), de los datos de horarios de las agencias",
+  "Lakes, rain gauges and rail now work outside Texas: Army Corps of Engineers reservoirs (glowing when they're holding floodwater), rain measured today at airport and weather-network gauges in Rain totals, and every agency's light rail, subway, commuter rail and streetcar with flagged stations.":
+    "Lagos, pluviómetros y trenes ahora funcionan fuera de Texas: embalses del Cuerpo de Ingenieros del Ejército (brillan cuando retienen agua de inundación), la lluvia medida hoy en pluviómetros de aeropuertos y redes meteorológicas en Lluvia acumulada, y el tren ligero, metro, tren de cercanías y tranvía de cada agencia con estaciones marcadas.",
   "Lake levels aren't loading right now.": "Los niveles de los lagos no están cargando ahora.", "Loading lakes…": "Cargando lagos…",
   "Daily levels from the Texas Water Development Board. A lake above full is holding flood water; follow the river authority and NWS for releases downstream.":
     "Niveles diarios de la Junta de Desarrollo de Agua de Texas. Un lago por encima de su nivel lleno retiene agua de inundación; siga a la autoridad del río y al NWS sobre descargas río abajo.",
@@ -609,6 +623,10 @@ export const ES = {
   "Rail layer": "Capa de tren", "Lines and stations from DART's published schedule data. Flags come from NWS warnings and neighbor reports, not from DART.":
     "Líneas y estaciones de los datos de horarios publicados por DART. Las marcas vienen de alertas del NWS y reportes de vecinos, no de DART.",
   "A flood or tornado warning covers it. Check DART before you go.": "Un aviso de inundación o tornado la cubre. Revise DART antes de salir.",
+  "No flood or tornado warning covers this station and no neighbor has confirmed flooding nearby. That's not a service status: check your transit agency before you travel.":
+    "Ningún aviso de inundación o tornado cubre esta estación y ningún vecino ha confirmado inundaciones cerca. Eso no es el estado del servicio: consulte a su agencia de transporte antes de viajar.",
+  "Check your transit agency before you travel. Trains can be held or replaced by buses during flooding, storms and ice.":
+    "Consulte a su agencia de transporte antes de viajar. Los trenes pueden detenerse o reemplazarse por autobuses durante inundaciones, tormentas y hielo.",
   "No flood or tornado warning covers this station and no neighbor has confirmed flooding nearby. That's not a service status: check DART before you travel.":
     "Ningún aviso de inundación o tornado cubre esta estación y ningún vecino ha confirmado inundación cerca. Eso no es el estado del servicio: revise DART antes de viajar.",
   "Winter weather plan": "Plan para clima invernal", "Freezing tonight": "Helada esta noche",
