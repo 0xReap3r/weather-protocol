@@ -1,5 +1,6 @@
 // Modeled flood maps and FEMA flood zones (ArcGIS map services, keyless, CORS-enabled).
 import { fetchJSON } from "./fetch.js";
+import { APP } from "../config.js";
 
 /* ---------- NWS flood inundation maps (per gauge) ---------- */
 const fimCache = new Map(); // service url -> { categories: {minor: id,...}, levels: [{elev, id}] }
@@ -29,15 +30,18 @@ export const exportTiles = (serviceUrl, layerIds) =>
 export const NFHL = "https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer";
 export const NFHL_ZONES_LAYER = 28;
 
+// Lookups and zone-map tiles go through our Worker (worker/national.js), which caches them for a
+// week and turns FEMA's throttling into a clean error instead of a CORS block.
+const API = /workers\.dev$|^stormline/.test(location.hostname) ? "/api" : `${APP.apiBase}/api`;
+export const NFHL_TILES = `${API}/geo/floodzones.png?bbox={bbox-epsg-3857}`;
+
 const zoneCache = new Map();
 export async function femaZone([lng, lat]) {
   const key = `${lat.toFixed(4)},${lng.toFixed(4)}`;
   if (zoneCache.has(key)) return zoneCache.get(key);
-  const url =
-    `${NFHL}/${NFHL_ZONES_LAYER}/query?geometry=${lng},${lat}&geometryType=esriGeometryPoint&inSR=4326` +
-    `&spatialRel=esriSpatialRelIntersects&outFields=FLD_ZONE,ZONE_SUBTY,SFHA_TF&returnGeometry=false&f=json`;
-  const j = await fetchJSON(url, { timeout: 12000 });
-  const a = j.features?.[0]?.attributes || null;
+  const j = await fetchJSON(`${API}/geo/floodzone?lat=${lat.toFixed(4)}&lng=${lng.toFixed(4)}`, { timeout: 15000 });
+  if (j.error) throw new Error(j.error);
+  const a = j.zone || null;
   const out = a ? describeZone(a) : { zone: null, label: "No FEMA flood map here", risk: "unmapped", note: "FEMA hasn't mapped flood zones at this spot." };
   zoneCache.set(key, out);
   return out;

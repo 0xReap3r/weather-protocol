@@ -68,7 +68,7 @@ Run locally: `npx serve .` then open http://localhost:3000.
 - Rain now: Open-Meteo `minutely_15` (HRRR model nowcast, non-commercial use)
 - Radar: IEM NEXRAD tiles `mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913[-mNNm]/{z}/{x}/{y}.png`
 - Flood inundation maps: NWS FIM MapServer per gauge (url from NWPS gauge `inundation.url`); category layers Minor/Moderate/Major
-- FEMA flood zones: NFHL MapServer layer 28 (query for the zone at a point; export for the map layer, zoom 11+)
+- FEMA flood zones: NFHL MapServer layer 28 (query for the zone at a point; export for the map layer, zoom 11+). Since Dec 4 both go through the Worker (`/api/geo/floodzone?lat=&lng=`, `/api/geo/floodzones.png?bbox=` in `worker/national.js`, edge-cached a week, no D1): FEMA allows browser calls normally, but its throttling replies (a burst of lookups while panning) carry no CORS header, so the page saw "blocked" and the area panel said FEMA wasn't responding
 - Dead: the TxDOT ArcGIS DriveTexas service (0 features, last edited 2017). DriveTexas.org has no public feed.
 - SPC severe outlook: `spc.noaa.gov/products/outlook/day{1,2,3}otlk_cat.lyr.geojson` (LABEL TSTM…HIGH)
 - WPC excessive rainfall: `mapservices.weather.noaa.gov/vector/rest/services/hazards/wpc_precip_hazards/MapServer/{0,1,2}` (dn 1–4)

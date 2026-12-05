@@ -70,3 +70,59 @@ export async function sheltersRoute(req, env, ctx, json, abbr) {
   const key = st.abbr === "TX" ? "tx-shelters" : `shelters-${st.abbr}`;
   return (await cached(env, ctx, req, key, 600, () => shelters(st))) || json({ error: "Shelter status is unavailable right now." }, 502);
 }
+
+// FEMA National Flood Hazard Layer through the Worker (Dec 4). FEMA's server allows browser calls
+// normally, but when it throttles (fast map panning sends a burst of lookups) its refusals carry no
+// CORS header, so the page saw "blocked" instead of a clean error. Both routes are cached at the
+// edge for a week — flood maps change rarely — so repeat views never reach FEMA. No D1 copy: these
+// are lookups of places people look at, kept no longer than the edge cache.
+//   GET /api/geo/floodzone?lat=&lng=     { zone: {FLD_ZONE, ZONE_SUBTY, SFHA_TF} | null }
+//   GET /api/geo/floodzones.png?bbox=    a 256 px map tile of FEMA's zones (Web Mercator bbox)
+const NFHL = "https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer";
+const WEEK = "public, max-age=604800";
+
+async function edge(req, ctx, key, make) {
+  const cache = caches.default;
+  const ck = new Request(new URL(`/__cache/nfhl/${key}`, req.url).toString());
+  const hit = await cache.match(ck);
+  if (hit) return hit;
+  const res = await make();
+  if (res.ok) ctx.waitUntil(cache.put(ck, res.clone()));
+  return res;
+}
+
+export async function floodZoneRoute(req, ctx, json, url) {
+  const lat = Number(url.searchParams.get("lat")), lng = Number(url.searchParams.get("lng"));
+  if (!(lat > 17 && lat < 72 && lng >= -180 && lng < -64)) return json({ error: "Outside the area FEMA maps" }, 400);
+  const la = lat.toFixed(4), ln = lng.toFixed(4);
+  return edge(req, ctx, `zone/${la},${ln}`, async () => {
+    try {
+      const q = `${NFHL}/28/query?geometry=${ln},${la}&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects` +
+        `&outFields=FLD_ZONE,ZONE_SUBTY,SFHA_TF&returnGeometry=false&f=json`;
+      const r = await fetch(q, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(12000) });
+      if (!r.ok) throw new Error(String(r.status));
+      const j = await r.json();
+      if (j.error) throw new Error("NFHL error");
+      const a = j.features?.[0]?.attributes || null;
+      return json({ zone: a && { FLD_ZONE: a.FLD_ZONE, ZONE_SUBTY: a.ZONE_SUBTY, SFHA_TF: a.SFHA_TF } }, 200, { "Cache-Control": WEEK });
+    } catch (_) {
+      return json({ error: "FEMA's flood map isn't responding right now." }, 502, { "Cache-Control": "no-store" });
+    }
+  });
+}
+
+export async function floodZoneTileRoute(req, ctx, cors, url) {
+  const bbox = (url.searchParams.get("bbox") || "").split(",").map(Number);
+  if (bbox.length !== 4 || !bbox.every(Number.isFinite)) return new Response("bad bbox", { status: 400, headers: cors });
+  const b = bbox.map((v) => v.toFixed(2)).join(",");
+  return edge(req, ctx, `tile/${b}`, async () => {
+    try {
+      const r = await fetch(`${NFHL}/export?bbox=${b}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&layers=show:28&f=image`,
+        { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(15000) });
+      if (!r.ok || !/image/.test(r.headers.get("content-type") || "")) throw new Error(String(r.status));
+      return new Response(r.body, { headers: { ...cors, "Content-Type": "image/png", "Cache-Control": WEEK } });
+    } catch (_) {
+      return new Response("unavailable", { status: 502, headers: { ...cors, "Cache-Control": "no-store" } });
+    }
+  });
+}
