@@ -4,7 +4,7 @@ import { CATEGORY } from "./data/gauges.js";
 import { alertStyle } from "./data/alerts.js";
 import { RAIN_BANDS } from "./radar.js";
 import { SPC_LEVELS } from "./storms.js";
-import { STRENGTH, COAST, OUTLOOK, EVAC_COLOR } from "./tropical.js";
+import { STRENGTH, COAST, OUTLOOK, EVAC_COLOR, EVAC_SOURCE } from "./tropical.js";
 import { FIRE_COLORS, fireIconSVG } from "./fires.js";
 import { LAKE_COLORS } from "./lakes.js";
 import { crossingIconSVG } from "./crossings.js";
@@ -72,7 +72,7 @@ export function renderKey() {
       ${row(`<span class="key-sw key-area" style="--c:#e9f0f6"></span>`, "Forecast cone", "Possible path of the storm's center over 5 days")}
       ${Object.values(COAST).map((c) => row(`<span class="key-sw key-rail" style="--c:${c.color};height:6px"></span>`, c.name, "Drawn along the coast")).join("")}
       ${row(`<span class="key-sw key-area" style="--c:${OUTLOOK.Medium};border-style:dashed"></span>`, "Area to watch", "Chance a storm forms in 7 days: yellow low, orange medium, red high")}
-      ${IS_TEXAS ? row(`<span class="key-sw key-rail" style="--c:${EVAC_COLOR}"></span>`, "Evacuation route", "TxDOT hurricane evacuation route. Leave when your county says to.") : ""}
+      ${EVAC_SOURCE ? row(`<span class="key-sw key-rail" style="--c:${EVAC_COLOR}"></span>`, "Evacuation route", IS_TEXAS ? "TxDOT hurricane evacuation route. Leave when your county says to." : "State hurricane evacuation route. Leave when your parish or county says to.") : ""}
     </ul>
     <ul class="key-list key-cols">${STRENGTH.map((x) => row(dot(x.color), x.name)).join("")}</ul>
 

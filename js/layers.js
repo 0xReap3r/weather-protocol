@@ -6,6 +6,8 @@
 // its exact original wording (so its Spanish still matches); other states get the `else` variants.
 import { STATE, IS_TEXAS } from "./config.js";
 const tx = (texas, other) => (IS_TEXAS ? texas : other);
+// States outside Texas whose DOT publishes hurricane evacuation routes (drawn by js/tropical.js's EVAC_SOURCES).
+const EVAC_STATES = { GA: "Georgia DOT", LA: "Louisiana DOTD · GOHSEP" };
 
 const ALL_LAYERS = [
   {
@@ -46,8 +48,9 @@ const ALL_LAYERS = [
     id: "tropical",
     label: "Hurricanes",
     hint: tx("Tropical storms and hurricanes from the National Hurricane Center: forecast cone, track, coastal watches and warnings, areas to watch over 7 days, and TxDOT hurricane evacuation routes.",
-      "Tropical storms and hurricanes from the National Hurricane Center: forecast cone, track, coastal watches and warnings, and areas to watch over 7 days."),
-    source: tx("NOAA National Hurricane Center · TxDOT", "NOAA National Hurricane Center"),
+      EVAC_STATES[STATE.abbr] ? "Tropical storms and hurricanes from the National Hurricane Center: forecast cone, track, coastal watches and warnings, areas to watch over 7 days, and the state's hurricane evacuation routes."
+        : "Tropical storms and hurricanes from the National Hurricane Center: forecast cone, track, coastal watches and warnings, and areas to watch over 7 days."),
+    source: tx("NOAA National Hurricane Center · TxDOT", EVAC_STATES[STATE.abbr] ? `NOAA National Hurricane Center · ${EVAC_STATES[STATE.abbr]}` : "NOAA National Hurricane Center"),
     phase: 14,
     defaultOn: false,
   },
