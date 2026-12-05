@@ -14,14 +14,17 @@ const NWS = "https://api.weather.gov";
 // Higher rank draws on top and wins the banner color.
 const STYLE = [
   { match: /tornado emergency|flash flood emergency/i, color: "#ff2fa8", rank: 100 },
+  { match: /^tsunami warning/i, color: "#fd6347", rank: 95 },
   { match: /^tornado warning/i, color: "#ff2b2b", rank: 90 },
   { match: /^flash flood warning/i, color: "#e0352b", rank: 85 },
   { match: /^severe thunderstorm warning/i, color: "#ffa500", rank: 80 },
   { match: /^ice storm warning/i, color: "#b34dff", rank: 75 },
   { match: /^winter storm warning|^blizzard warning/i, color: "#ff69b4", rank: 74 },
   { match: /^flood warning/i, color: "#22c55e", rank: 70 },
+  { match: /^tsunami advisory/i, color: "#d2691e", rank: 65 },
   { match: /^extreme cold warning|^hard freeze warning|^freeze warning/i, color: "#6a5acd", rank: 60 },
   { match: /^tornado watch/i, color: "#ffe14d", rank: 55 },
+  { match: /^tsunami watch/i, color: "#ff00ff", rank: 54 },
   { match: /^severe thunderstorm watch/i, color: "#db7093", rank: 50 },
   { match: /^flood watch|^flash flood watch/i, color: "#2e8b57", rank: 45 },
   { match: /watch$/i, color: "#7d8fa3", rank: 30 },

@@ -24,6 +24,7 @@ import { initShelters } from "./shelters.js";
 import { initMesoDiscussion } from "./mesodiscussion.js";
 import { initSuggest } from "./suggest.js";
 import { initWssi } from "./wssi.js";
+import { initTsunami, TSUNAMI_ALERT } from "./tsunami.js";
 import { initCrossings } from "./crossings.js";
 import { initMenu } from "./menu.js";
 import { initSearch } from "./search.js";
@@ -116,6 +117,7 @@ const MAP_LAYERS = {
   shelters: [], // filled in once the map is ready
   satflood: [], // filled in once the map is ready
   raintotal: [], // filled in once the map is ready
+  wssi: [], stormcells: [], tsunami: [], // filled in once the map is ready
   grid: [], // not a map layer: the chip shows or hides the Texas grid pill
   reports: [], // filled in once the map is ready
 };
@@ -126,7 +128,7 @@ window.stormlineSuggest = suggest; // debugging aid
 let transit = null; // DART rail, created once the map is ready
 let storms = null; // SPC outlook, created once the map is ready
 let fires = null, tropical = null, lakes = null, crossings = null; // NIFC wildfires and NHC tropical storms
-let shelters = null, meso = null, wssi = null; // FEMA/HIFLD shelters, SPC mesoscale discussions, WPC winter severity
+let shelters = null, meso = null, wssi = null, tsunami = null; // FEMA/HIFLD shelters, SPC mesoscale discussions, WPC winter severity
 let satellite = null, rainTotals = null; // NASA flood map and NOAA rain totals
 let stormcells = null; // raw radar reflectivity fill ("Storm shape")
 let feed = null, places = null, route = null, push = null; // What's happened, My places, Check a route, alerts
@@ -189,6 +191,11 @@ map.on("load", () => {
   MAP_LAYERS.shelters = shelters.layerIds;
   wssi = isAvailable("wssi") ? initWssi({ map, beforeId: firstLabel, openSheet }) : null;
   MAP_LAYERS.wssi = wssi?.layerIds || [];
+  tsunami = isAvailable("tsunami") ? initTsunami({ map, beforeId: firstLabel, getAlertsFC: () => alertsFC }) : null;
+  MAP_LAYERS.tsunami = tsunami?.layerIds || [];
+  window.stormlineTsunami = tsunami;
+  tsunami?.onToggle(!!layerState.tsunami);
+  maybeAutoTsunami(); // alerts can arrive before the map finishes loading
   window.stormlineTropical = tropical; window.stormlineFires = fires; window.stormlineLakes = lakes; // debugging aids
   window.stormlineMeso = meso; window.stormlineShelters = shelters; window.stormlineWssi = wssi; // debugging aids
 
@@ -565,8 +572,10 @@ async function refreshAlerts() {
   if (currentView === "outlook") outlook.render();
   near?.render();
   transit?.refresh();
+  tsunami?.refresh();
   checkDanger();
   maybeAutoShelters();
+  maybeAutoTsunami();
   startPulse();
   updateStatus();
   scheduleAlerts();
@@ -709,6 +718,7 @@ function applyLayerVisibility() {
   meso?.onToggle(!!layerState.mesodiscussion);
   shelters?.onToggle(!!layerState.shelters);
   wssi?.onToggle(!!layerState.wssi);
+  tsunami?.onToggle(!!layerState.tsunami);
   stormcells?.onToggle(!!layerState.stormcells);
   grid?.render();
   satellite?.onToggle(!!layerState.satflood);
@@ -1009,6 +1019,7 @@ const DANGER = [
   { re: /Flash Flood Emergency/, level: "extreme", act: "Get to higher ground now. Don't drive into water. If water is rising inside, go to the highest floor, not the attic." },
   { re: /Flash Flood Warning/, level: "severe", act: "Move to higher ground. Never drive or walk into flooded roads. Turn around, don't drown." },
   { re: /Extreme Wind Warning/, level: "extreme", act: "Take shelter now in an interior room on the lowest floor, as for a tornado." },
+  { re: /Tsunami Warning/, level: "extreme", act: "Get out of the tsunami evacuation zone now: move inland or to high ground. If you can't get out in time, go to the 4th floor or higher of a concrete building. Stay away from the shore until officials say it's over." },
   { re: /Severe Thunderstorm Warning/, level: "severe", act: "Get indoors and away from windows. Damaging wind or large hail is possible." },
 ];
 let meAt = null, meAtTime = 0, lastDangerKey = "";
@@ -1073,12 +1084,26 @@ setInterval(() => {
 // Keyed per alert id: turning the chip back off by hand sticks for that alert, and a later, different
 // alert can still turn it on again.
 function maybeAutoShelters() {
-  const hit = alertsFC.features.find((f) => DANGER.some((r) => r.re.test(f.properties.event || "")));
+  // Tsunamis aren't a take-shelter hazard (the answer is high ground), so they don't turn Shelters on.
+  const hit = alertsFC.features.find((f) => !TSUNAMI_ALERT.test(f.properties.event || "") && DANGER.some((r) => r.re.test(f.properties.event || "")));
   if (!hit || autoSheltersSeen.has(hit.properties.id)) return;
   autoSheltersSeen.add(hit.properties.id);
   if (layerState.shelters) return;
   toggleLayer("shelters");
   toast(`Shelters turned on — ${hit.properties.event} is in effect for this area.`);
+}
+
+// Hawaii: the first time a tsunami warning, advisory or watch is in effect, turn Tsunami zones on once
+// (per alert, so turning it back off by hand sticks), like Shelters above.
+const autoTsunamiSeen = new Set();
+function maybeAutoTsunami() {
+  if (!tsunami) return;
+  const hit = alertsFC.features.find((f) => TSUNAMI_ALERT.test(f.properties.event || "") && f.properties.scope !== "beyond");
+  if (!hit || autoTsunamiSeen.has(hit.properties.id)) return;
+  autoTsunamiSeen.add(hit.properties.id);
+  if (layerState.tsunami) return;
+  toggleLayer("tsunami");
+  toast(`Tsunami zones turned on — ${hit.properties.event} is in effect.`);
 }
 
 /* ---------- Toast ---------- */
@@ -1133,9 +1158,9 @@ near = initNearPanel({
   openAbout,
   getTopHTML: (pt) => {
     crossings?.prepNear(pt).then((changed) => changed && near?.render());
-    return (tropical?.nearHTML(pt) || "") + (crossings?.nearHTML(pt, "top") || "") + (fires?.nearHTML(pt) || "");
+    return (tsunami?.nearHTML(pt, "top") || "") + (tropical?.nearHTML(pt) || "") + (crossings?.nearHTML(pt, "top") || "") + (fires?.nearHTML(pt) || "");
   },
-  getQuietHTML: (pt) => (crossings?.nearHTML(pt, "list") || "") + (fires?.banLine(pt) || "") + (wssi?.nearHTML(pt) || ""),
+  getQuietHTML: (pt) => (crossings?.nearHTML(pt, "list") || "") + (fires?.banLine(pt) || "") + (wssi?.nearHTML(pt) || "") + (tsunami?.nearHTML(pt, "list") || ""),
   getReportsHTML: (pt) => rainSoFarHTML(pt) + (reports?.summaryHTML(pt) || "") + stationsHTML(pt),
 });
 
@@ -1326,7 +1351,7 @@ window.stormlineDemo = (kind = "flood") => {
   map.getSource("gauges")?.setData(gaugesFC);
   map.getSource("alerts")?.setData(alertsFC);
   if (tornado && !meAt) { meAt = [lng, lat]; meAtTime = Date.now(); } // demo puts "you" at the map center
-  startPulse(); near?.render(); transit?.refresh(); crossings?.refresh(); checkDanger(); maybeAutoShelters();
+  startPulse(); near?.render(); transit?.refresh(); crossings?.refresh(); checkDanger(); maybeAutoShelters(); maybeAutoTsunami();
   return "Demo on — reload the page to clear it";
 };
 

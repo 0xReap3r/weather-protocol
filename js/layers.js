@@ -121,6 +121,16 @@ const ALL_LAYERS = [
     defaultOn: false,
   },
   {
+    id: "tsunami",
+    tier: "more",
+    label: "Tsunami zones",
+    hint: "Hawaiʻi's official tsunami evacuation zones: red to leave in any tsunami warning, amber to leave only in an extreme tsunami warning. Turns itself on when a tsunami alert is in effect.",
+    source: "State of Hawaiʻi Statewide GIS Program · Hawaiʻi Emergency Management Agency",
+    only: "HI",
+    phase: 21,
+    defaultOn: false,
+  },
+  {
     id: "wssi",
     tier: "more",
     label: "Winter severity",

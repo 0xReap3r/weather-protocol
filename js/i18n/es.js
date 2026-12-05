@@ -6,6 +6,7 @@
 
 export const ES_EVENTS = {
   "Tornado Emergency": "Emergencia de Tornado",
+  "Tsunami Warning": "Aviso de Tsunami", "Tsunami Advisory": "Advertencia de Tsunami", "Tsunami Watch": "Vigilancia de Tsunami",
   "Flash Flood Emergency": "Emergencia de Inundación Repentina",
   "Tornado Warning": "Aviso de Tornado",
   "Tornado Watch": "Vigilancia de Tornado",
@@ -357,6 +358,26 @@ export const ES = {
   "NOAA National Hurricane Center · Georgia DOT": "Centro Nacional de Huracanes de NOAA · Departamento de Transporte de Georgia",
   "NOAA National Hurricane Center · Louisiana DOTD · GOHSEP": "Centro Nacional de Huracanes de NOAA · Departamento de Transporte de Luisiana · GOHSEP",
   "State hurricane evacuation route. Leave when your parish or county says to.": "Ruta estatal de evacuación por huracán. Salga cuando su parroquia o condado lo indique.",
+  "Tsunami zones": "Zonas de tsunami", "State of Hawaiʻi": "Estado de Hawái",
+  "Tsunami warning: leave the red zone now": "Aviso de tsunami: salga de la zona roja ahora",
+  "No tsunami alert right now": "No hay alerta de tsunami ahora", "Tsunami zones aren't loading right now.": "Las zonas de tsunami no están cargando ahora.",
+  "Evacuation zone: leave it in any tsunami warning": "Zona de evacuación: salga de ella en cualquier aviso de tsunami",
+  "Extreme zone: leave it only for an extreme tsunami warning": "Zona extrema: salga de ella solo en un aviso de tsunami extremo",
+  "If you feel a strong earthquake near the coast, move inland or uphill right away. Don't wait for a warning.": "Si siente un terremoto fuerte cerca de la costa, aléjese tierra adentro o hacia lo alto de inmediato. No espere un aviso.",
+  "Hawaiʻi EMA zone maps": "Mapas de zonas de la EMA de Hawái",
+  "This spot is in the tsunami evacuation zone and a tsunami warning is in effect. Move out of the red zone now: inland or to high ground. If you can't get out in time, go to the 4th floor or higher of a concrete building.":
+    "Este lugar está en la zona de evacuación por tsunami y hay un aviso de tsunami vigente. Salga de la zona roja ahora: tierra adentro o a terreno alto. Si no puede salir a tiempo, suba al 4.º piso o más alto de un edificio de concreto.",
+  "In the tsunami evacuation zone": "En la zona de evacuación por tsunami", "leave it in any tsunami warning": "salga de ella en cualquier aviso de tsunami",
+  "In the extreme tsunami evacuation zone": "En la zona extrema de evacuación por tsunami", "leave it only for an extreme tsunami warning": "salga de ella solo en un aviso de tsunami extremo",
+  "Tsunami evacuation zone": "Zona de evacuación por tsunami", "Extreme tsunami evacuation zone": "Zona extrema de evacuación por tsunami",
+  "Leave it in any tsunami warning": "Salga de ella en cualquier aviso de tsunami", "Leave it only for an extreme tsunami warning": "Salga de ella solo en un aviso de tsunami extremo",
+  "Hawaiʻi's official tsunami evacuation zones: red to leave in any tsunami warning, amber to leave only in an extreme tsunami warning. Turns itself on when a tsunami alert is in effect.":
+    "Las zonas oficiales de evacuación por tsunami de Hawái: roja para salir en cualquier aviso de tsunami, ámbar para salir solo en un aviso de tsunami extremo. Se activa sola cuando hay una alerta de tsunami vigente.",
+  "State of Hawaiʻi Statewide GIS Program · Hawaiʻi Emergency Management Agency": "Programa SIG del Estado de Hawái · Agencia de Manejo de Emergencias de Hawái",
+  "Get out of the tsunami evacuation zone now: move inland or to high ground. If you can't get out in time, go to the 4th floor or higher of a concrete building. Stay away from the shore until officials say it's over.":
+    "Salga de la zona de evacuación por tsunami ahora: aléjese tierra adentro o a terreno alto. Si no puede salir a tiempo, suba al 4.º piso o más alto de un edificio de concreto. Manténgase lejos de la costa hasta que las autoridades digan que terminó.",
+  "Hawaiʻi: Tsunami zones layer with the state's official evacuation zones. It turns itself on during a tsunami alert, and the side panel tells you when a spot is inside a zone.":
+    "Hawái: capa Zonas de tsunami con las zonas oficiales de evacuación del estado. Se activa sola durante una alerta de tsunami, y el panel lateral le indica cuando un lugar está dentro de una zona.",
   "Lake levels aren't loading right now.": "Los niveles de los lagos no están cargando ahora.", "Loading lakes…": "Cargando lagos…",
   "Daily levels from the Texas Water Development Board. A lake above full is holding flood water; follow the river authority and NWS for releases downstream.":
     "Niveles diarios de la Junta de Desarrollo de Agua de Texas. Un lago por encima de su nivel lleno retiene agua de inundación; siga a la autoridad del río y al NWS sobre descargas río abajo.",
@@ -866,6 +887,7 @@ const ev = (s) => ES_EVENTS[s] || s;
 export const ES_PATTERNS = [
   // Every state (Phase 19): sentences that name the picked state. "@S" stands for any state name.
   SP("^All of @S$", (m) => `Todo ${ste(m[1])}`),
+  [/^Tsunami zones turned on — (.+) is in effect\.$/, (m) => `Zonas de tsunami activadas: ${m[1]} vigente.`],
   SP("^Evacuation routes aren't drawn for @S\\. See the state's official map:$", (m) => `Las rutas de evacuación de ${ste(m[1])} no se muestran en el mapa. Vea el mapa oficial del estado:`),
   SP("^@S's evacuation routes ↗$", (m) => `Rutas de evacuación de ${ste(m[1])} ↗`),
   SP("^Change state, now @S$", (m) => `Cambiar estado, ahora ${ste(m[1])}`),
