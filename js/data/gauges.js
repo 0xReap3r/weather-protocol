@@ -5,6 +5,7 @@ import { fetchJSON } from "./fetch.js";
 import { t } from "../i18n.js";
 
 import { APP, GAUGE_NAMES } from "../config.js";
+import { inArea, outlineReady } from "../statearea.js";
 
 const NWPS = "https://api.water.noaa.gov/nwps/v1/gauges";
 
@@ -123,8 +124,9 @@ function feature(g) {
 export const gaugeFeatures = (gauges) => ({ type: "FeatureCollection", features: gauges.map(feature) });
 
 export async function loadGauges(metro) {
-  const j = await fetchJSON(`${API}/gauges?state=${metro.stateAbbr || "TX"}`, { timeout: 20000 });
-  const rows = (j.gauges || []).filter((r) => r[6] !== "out_of_service");
+  const [j] = await Promise.all([fetchJSON(`${API}/gauges?state=${metro.stateAbbr || "TX"}`, { timeout: 20000 }), outlineReady]);
+  // The Worker's box is the state plus ~25 mi; keep gauges inside the state or within the buffer.
+  const rows = (j.gauges || []).filter((r) => r[6] !== "out_of_service" && inArea([r[2], r[3]]));
   if (!rows.length) throw new Error("No gauges in the statewide list");
   let gauges = rows.map(fromRow);
   // Fill in flood stages for gauges at or near flood stage (few), plus our named DFW gauges.

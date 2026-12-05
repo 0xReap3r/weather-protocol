@@ -2,6 +2,8 @@
 // weather, and the Simple / Normal / Advanced view modes. Our own layout and wording.
 
 import { LANG, setLang, t } from "./i18n.js";
+import { STATE, IS_TEXAS } from "./config.js";
+import { isAvailable } from "./layers.js";
 
 const esc = (s) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -13,11 +15,11 @@ export const PRESETS = [
   { id: "all", label: "Everything", note: "All official layers and neighbor reports", layers: ["alerts", "rivers", "rain", "storms", "reports"] },
   { id: "flood", label: "Flooding", note: "Warnings, rivers, radar, flood zones, reports", layers: ["alerts", "rivers", "rain", "zones", "reports", "satflood", "raintotal", "lakes"] },
   { id: "storms", label: "Tornadoes and storms", note: "Warnings, storm outlook, radar, storm shape, hail and damage reports", layers: ["alerts", "storms", "rain", "stormcells", "reports"] },
-  { id: "hurricane", label: "Hurricanes", note: "Storm cone, coastal warnings, evacuation routes, rivers, radar", layers: ["alerts", "tropical", "rivers", "rain", "reports", "lakes"] },
+  { id: "hurricane", label: "Hurricanes", note: IS_TEXAS ? "Storm cone, coastal warnings, evacuation routes, rivers, radar" : "Storm cone, coastal warnings, rivers, radar", layers: ["alerts", "tropical", "rivers", "rain", "reports", "lakes"] },
   { id: "fire", label: "Wildfires", note: "Active fires, red flag warnings, neighbor reports", layers: ["alerts", "fires", "reports"] },
-  { id: "winter", label: "Winter and ice", note: "Warnings, winter severity, iced-road and power reports, rail", layers: ["alerts", "rain", "reports", "transit", "wssi"] },
+  { id: "winter", label: "Winter and ice", note: IS_TEXAS ? "Warnings, winter severity, iced-road and power reports, rail" : "Warnings, winter severity, iced-road and power reports", layers: ["alerts", "rain", "reports", "transit", "wssi"] },
   { id: "power", label: "Power outages", note: "Warnings and neighbor power reports", layers: ["alerts", "reports"] },
-  { id: "travel", label: "Getting around", note: "Warnings, radar, roads to avoid, rail", layers: ["alerts", "rain", "reports", "transit"] },
+  { id: "travel", label: "Getting around", note: IS_TEXAS ? "Warnings, radar, roads to avoid, rail" : "Warnings, radar, roads to avoid", layers: ["alerts", "rain", "reports", "transit"] },
   { id: "chaser", label: "Storm chasing", note: "Warnings, storm outlook, radar, storm shape, mesoscale discussions, shelters", layers: ["alerts", "storms", "rain", "stormcells", "mesodiscussion", "shelters"] },
 ];
 
@@ -29,6 +31,7 @@ const MODES = [
 
 // Newest first. Keep entries short and in plain words.
 const CHANGES = [
+  ["Dec 4, 2026", "Every state: StormFront now covers all 50 states and DC. Pick your state the first time you open it (or change it from the menu), and the map shows just that state plus about 25 miles across the border. A few layers — the ERCOT grid, lakes, rain gauges, burn bans, low-water crossings, DART rail and evacuation routes — are Texas-only for now."],
   ["Nov 2, 2026", "Storm shape layer: the real radar reflectivity as a solid color fill, so you can see a storm's actual size, shape and heaviest core, not just its warning box. In the Tornadoes/storms and Storm chasing presets, or turn it on yourself in More layers. Alerts also now explain what a Watch, Warning, Advisory or Emergency actually means."],
   ["Oct 31, 2026", "Winter severity layer: NOAA's 3-day Winter Storm Severity Index (ice, snow, blowing snow), plus rain now telling you when it's actually snow or freezing rain."],
   ["Oct 31, 2026", "Suggestion box: tell us what's missing, what's wrong, or what would help — in Neighbors on the menu."],
@@ -89,7 +92,7 @@ export function initMenu({ appName, getLayerState, applyPreset, actions, getFeed
 
   function activePreset() {
     const st = getLayerState();
-    return PRESETS.find((p) => ["alerts", "rivers", "rain", "storms", "zones", "transit", "reports", "satflood", "raintotal", "tropical", "fires", "lakes", "mesodiscussion", "shelters", "wssi", "stormcells"].every((id) => !!st[id] === p.layers.includes(id)))?.id || null;
+    return PRESETS.find((p) => ["alerts", "rivers", "rain", "storms", "zones", "transit", "reports", "satflood", "raintotal", "tropical", "fires", "lakes", "mesodiscussion", "shelters", "wssi", "stormcells"].filter(isAvailable).every((id) => !!st[id] === p.layers.includes(id)))?.id || null;
   }
 
   function render() {
@@ -103,7 +106,7 @@ export function initMenu({ appName, getLayerState, applyPreset, actions, getFeed
       </section>
       ${getRegions ? (() => { const { list, current } = getRegions(); return `<section class="mn-sec">
         <h3 class="mn-h">Go to</h3>
-        <div class="mn-regions">${[...list.map((r) => [r.id, r.name]), ["tx", "All of Texas"]].map(([id, name]) => `<button type="button" class="sl-day" data-region="${id}" aria-pressed="${id === current}"${id === "tx" ? "" : ' translate="no"'}>${esc(name)}</button>`).join("")}</div>
+        <div class="mn-regions">${[...list.map((r) => [r.id, r.name]), [STATE.id, `All of ${STATE.name}`]].map(([id, name]) => `<button type="button" class="sl-day" data-region="${id}" aria-pressed="${id === current}"${id === STATE.id ? "" : ' translate="no"'}>${esc(name)}</button>`).join("")}</div>
       </section>`; })() : ""}
       <div class="mn-cols">
         <section class="mn-sec">
@@ -115,8 +118,8 @@ export function initMenu({ appName, getLayerState, applyPreset, actions, getFeed
             ${item("feed", "news", "What's happened")}
             ${item("area", "area", "This area")}
             ${item("avoid", "avoid", "Roads to avoid")}
-            ${item("rail", "rail", "Rail (DART)")}
-            ${item("grid", "info", "Texas power grid")}
+            ${isAvailable("transit") ? item("rail", "rail", "Rail (DART)") : ""}
+            ${isAvailable("grid") ? item("grid", "info", "Texas power grid") : ""}
           </ul>
         </section>
         <section class="mn-sec">
@@ -128,6 +131,7 @@ export function initMenu({ appName, getLayerState, applyPreset, actions, getFeed
           </ul>
           <h3 class="mn-h">Tools</h3>
           <ul class="mn-list">
+            ${item("state", "map", "Change state")}
             ${item("places", "area", "My places")}
             ${item("route", "rail", "Check a route")}
             ${item("locate", "locate", "Near me")}

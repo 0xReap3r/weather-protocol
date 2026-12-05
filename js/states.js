@@ -1,0 +1,65 @@
+// Every state StormFront covers (Phase 19, Dec 4 2026): the 50 states and DC. Generated from the
+// Census cartographic boundary files (us-atlas 3.0.1, 1:10m) — bounds are [west, south, east, north],
+// `near` lists states whose border comes within ~25 mi (the border buffer each state's map also
+// shows), and `conus: false` marks Alaska and Hawaii, where radar, rain totals and SPC/WPC outlooks
+// (lower-48 products) aren't available. Alaska's bounds start west of -180° because its western
+// Aleutians cross the date line; data/states/ak.json uses the same shifted longitudes.
+// Simplified outlines live in data/states/<abbr>.json (used for the dimmed outside-the-state mask,
+// the border buffer test and the first-visit "use my location" lookup).
+export const STATES = [
+  { abbr: "AL", name: "Alabama", fips: "01", bounds: [-88.47, 30.22, -84.89, 35.01], near: ["FL", "GA", "MS", "TN"] },
+  { abbr: "AK", name: "Alaska", fips: "02", bounds: [-187.54, 51.23, -129.98, 71.35], near: [], conus: false },
+  { abbr: "AZ", name: "Arizona", fips: "04", bounds: [-114.81, 31.33, -109.04, 37], near: ["CA", "CO", "NM", "NV", "UT"] },
+  { abbr: "AR", name: "Arkansas", fips: "05", bounds: [-94.62, 33, -89.66, 36.5], near: ["LA", "MO", "MS", "OK", "TN", "TX"] },
+  { abbr: "CA", name: "California", fips: "06", bounds: [-124.41, 32.53, -114.13, 42.01], near: ["AZ", "NV", "OR"] },
+  { abbr: "CO", name: "Colorado", fips: "08", bounds: [-109.06, 36.99, -102.04, 41], near: ["AZ", "KS", "NE", "NM", "OK", "UT", "WY"] },
+  { abbr: "CT", name: "Connecticut", fips: "09", bounds: [-73.73, 40.98, -71.79, 42.05], near: ["MA", "NJ", "NY", "RI"] },
+  { abbr: "DE", name: "Delaware", fips: "10", bounds: [-75.79, 38.45, -75.05, 39.84], near: ["MD", "NJ", "PA"] },
+  { abbr: "DC", name: "District of Columbia", fips: "11", bounds: [-77.12, 38.79, -76.91, 38.99], near: ["MD", "VA"] },
+  { abbr: "FL", name: "Florida", fips: "12", bounds: [-87.63, 24.51, -80.03, 31], near: ["AL", "GA"] },
+  { abbr: "GA", name: "Georgia", fips: "13", bounds: [-85.61, 30.36, -80.84, 35], near: ["AL", "FL", "NC", "SC", "TN"] },
+  { abbr: "HI", name: "Hawaii", fips: "15", bounds: [-160.25, 18.92, -154.81, 22.23], near: [], conus: false },
+  { abbr: "ID", name: "Idaho", fips: "16", bounds: [-117.24, 41.99, -111.04, 49], near: ["MT", "NV", "OR", "UT", "WA", "WY"] },
+  { abbr: "IL", name: "Illinois", fips: "17", bounds: [-91.51, 36.97, -87.49, 42.51], near: ["IA", "IN", "KY", "MO", "WI"] },
+  { abbr: "IN", name: "Indiana", fips: "18", bounds: [-88.1, 37.77, -84.78, 41.76], near: ["IL", "KY", "MI", "OH"] },
+  { abbr: "IA", name: "Iowa", fips: "19", bounds: [-96.63, 40.38, -90.14, 43.5], near: ["IL", "MN", "MO", "NE", "SD", "WI"] },
+  { abbr: "KS", name: "Kansas", fips: "20", bounds: [-102.05, 36.99, -94.59, 40], near: ["CO", "MO", "NE", "OK"] },
+  { abbr: "KY", name: "Kentucky", fips: "21", bounds: [-89.57, 36.5, -81.97, 39.15], near: ["IL", "IN", "MO", "OH", "TN", "VA", "WV"] },
+  { abbr: "LA", name: "Louisiana", fips: "22", bounds: [-94.04, 28.93, -88.82, 33.02], near: ["AR", "MS", "TX"] },
+  { abbr: "ME", name: "Maine", fips: "23", bounds: [-71.08, 43.06, -66.98, 47.46], near: ["MA", "NH"] },
+  { abbr: "MD", name: "Maryland", fips: "24", bounds: [-79.49, 37.92, -75.05, 39.72], near: ["DC", "DE", "NJ", "PA", "VA", "WV"] },
+  { abbr: "MA", name: "Massachusetts", fips: "25", bounds: [-73.51, 41.24, -69.93, 42.89], near: ["CT", "ME", "NH", "NY", "RI", "VT"] },
+  { abbr: "MI", name: "Michigan", fips: "26", bounds: [-90.42, 41.7, -82.42, 48.19], near: ["IN", "MN", "OH", "WI"] },
+  { abbr: "MN", name: "Minnesota", fips: "27", bounds: [-97.24, 43.5, -89.49, 49.38], near: ["IA", "MI", "ND", "SD", "WI"] },
+  { abbr: "MS", name: "Mississippi", fips: "28", bounds: [-91.64, 30.18, -88.1, 35], near: ["AL", "AR", "LA", "TN"] },
+  { abbr: "MO", name: "Missouri", fips: "29", bounds: [-95.77, 36, -89.1, 40.61], near: ["AR", "IA", "IL", "KS", "KY", "NE", "OK", "TN"] },
+  { abbr: "MT", name: "Montana", fips: "30", bounds: [-116.05, 44.36, -104.04, 49], near: ["ID", "ND", "SD", "WY"] },
+  { abbr: "NE", name: "Nebraska", fips: "31", bounds: [-104.05, 40, -95.31, 43], near: ["CO", "IA", "KS", "MO", "SD", "WY"] },
+  { abbr: "NV", name: "Nevada", fips: "32", bounds: [-120.01, 35, -114.04, 42], near: ["AZ", "CA", "ID", "OR", "UT"] },
+  { abbr: "NH", name: "New Hampshire", fips: "33", bounds: [-72.56, 42.7, -70.7, 45.31], near: ["MA", "ME", "VT"] },
+  { abbr: "NJ", name: "New Jersey", fips: "34", bounds: [-75.56, 38.93, -73.89, 41.36], near: ["CT", "DE", "MD", "NY", "PA"] },
+  { abbr: "NM", name: "New Mexico", fips: "35", bounds: [-109.05, 31.33, -103, 37], near: ["AZ", "CO", "OK", "TX", "UT"] },
+  { abbr: "NY", name: "New York", fips: "36", bounds: [-79.76, 40.5, -71.86, 45.02], near: ["CT", "MA", "NJ", "PA", "RI", "VT"] },
+  { abbr: "NC", name: "North Carolina", fips: "37", bounds: [-84.32, 33.85, -75.46, 36.59], near: ["GA", "SC", "TN", "VA"] },
+  { abbr: "ND", name: "North Dakota", fips: "38", bounds: [-104.05, 45.93, -96.56, 49], near: ["MN", "MT", "SD"] },
+  { abbr: "OH", name: "Ohio", fips: "39", bounds: [-84.82, 38.41, -80.52, 41.98], near: ["IN", "KY", "MI", "PA", "WV"] },
+  { abbr: "OK", name: "Oklahoma", fips: "40", bounds: [-103, 33.62, -94.43, 37], near: ["AR", "CO", "KS", "MO", "NM", "TX"] },
+  { abbr: "OR", name: "Oregon", fips: "41", bounds: [-124.55, 41.99, -116.46, 46.27], near: ["CA", "ID", "NV", "WA"] },
+  { abbr: "PA", name: "Pennsylvania", fips: "42", bounds: [-80.52, 39.72, -74.7, 42.27], near: ["DE", "MD", "NJ", "NY", "OH", "WV"] },
+  { abbr: "RI", name: "Rhode Island", fips: "44", bounds: [-71.86, 41.15, -71.12, 42.02], near: ["CT", "MA", "NY"] },
+  { abbr: "SC", name: "South Carolina", fips: "45", bounds: [-83.35, 32.03, -78.54, 35.22], near: ["GA", "NC"] },
+  { abbr: "SD", name: "South Dakota", fips: "46", bounds: [-104.06, 42.48, -96.44, 45.95], near: ["IA", "MN", "MT", "ND", "NE", "WY"] },
+  { abbr: "TN", name: "Tennessee", fips: "47", bounds: [-90.31, 34.98, -81.65, 36.68], near: ["AL", "AR", "GA", "KY", "MO", "MS", "NC", "VA"] },
+  { abbr: "TX", name: "Texas", fips: "48", bounds: [-106.65, 25.84, -93.52, 36.5], near: ["AR", "LA", "NM", "OK"] },
+  { abbr: "UT", name: "Utah", fips: "49", bounds: [-114.05, 37, -109.04, 42], near: ["AZ", "CO", "ID", "NM", "NV", "WY"] },
+  { abbr: "VT", name: "Vermont", fips: "50", bounds: [-73.44, 42.73, -71.49, 45.02], near: ["MA", "NH", "NY"] },
+  { abbr: "VA", name: "Virginia", fips: "51", bounds: [-83.68, 36.54, -75.24, 39.47], near: ["DC", "KY", "MD", "NC", "PA", "TN", "WV"] },
+  { abbr: "WA", name: "Washington", fips: "53", bounds: [-124.73, 45.54, -116.92, 49], near: ["ID", "OR"] },
+  { abbr: "WV", name: "West Virginia", fips: "54", bounds: [-82.64, 37.2, -77.72, 40.64], near: ["KY", "MD", "OH", "PA", "VA"] },
+  { abbr: "WI", name: "Wisconsin", fips: "55", bounds: [-92.89, 42.49, -86.82, 47.08], near: ["IA", "IL", "MI", "MN"] },
+  { abbr: "WY", name: "Wyoming", fips: "56", bounds: [-111.06, 41, -104.05, 45.01], near: ["CO", "ID", "MT", "NE", "SD", "UT"] },
+];
+
+const BY_ABBR = new Map(STATES.map((s) => [s.abbr, s]));
+export const stateByAbbr = (abbr) => BY_ABBR.get(String(abbr || "").toUpperCase()) || null;
+export const stateByFips = (fips) => STATES.find((s) => s.fips === String(fips).padStart(2, "0")) || null;

@@ -6,6 +6,7 @@
 //    Worker. Usually empty — it only fills while a shelter is actually activated for a disaster.
 //    These get a bright highlighted ring and sort above the quiet sites.
 import { badge } from "./markers.js";
+import { STATE } from "./config.js";
 import { loadShelterSites, loadOpenShelters } from "./data/shelters.js";
 
 const esc = (s) =>
@@ -84,7 +85,7 @@ export function initShelters({ map, beforeId, openSheet }) {
     card.innerHTML = `
       <div class="rl-head"><span class="rl-title">Shelters</span><span class="rl-time">${loadedSitesAt ? "HIFLD" : siteErr ? "unavailable" : "loading…"}</span></div>
       <p class="fc-head">${openErr && !loadedOpenAt ? "Can't check which shelters are open right now." : !loadedOpenAt ? "Checking for shelters open right now…" :
-        open.length ? `${open.length} shelter${open.length === 1 ? "" : "s"} open right now in Texas` : "No shelter is listed as open right now"}</p>
+        open.length ? (STATE.abbr === "TX" ? `${open.length} shelter${open.length === 1 ? "" : "s"} open right now in Texas` : `${open.length} shelter${open.length === 1 ? "" : "s"} open right now in ${STATE.name}`) : "No shelter is listed as open right now"}</p>
       ${open.length ? `<ul class="fc-list">${open.slice(0, 6).map((s) => `<li><button type="button" class="fc-row" data-open="${open.indexOf(s)}" style="--c:${SHELTER_COLORS.open}">
         <span class="fc-dot" aria-hidden="true"></span><span class="fc-name">${esc(s.name)}</span><span class="fc-meta">${esc(s.city || "")}</span></button></li>`).join("")}</ul>` : ""}
       <p class="rl-note">${sites.length ? `${sites.length.toLocaleString()} registered sites shown quietly in the background — schools, churches, community centers that CAN serve as a shelter, not a live status. ` : ""}Call ahead — a listing doesn't mean it's open today.</p>`;

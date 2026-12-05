@@ -28,7 +28,7 @@ export function initSuggest({ openSheet, closeSheet, toast }) {
 
   function render() {
     root.innerHTML = `
-      <p class="sheet-lead">StormFront is built for Texans, by neighbors. Tell us what's missing, what's wrong, or what would help — we read every one.</p>
+      <p class="sheet-lead">StormFront is built for neighbors, by neighbors. Tell us what's missing, what's wrong, or what would help — we read every one.</p>
       <h3 class="rp-h">What's this about?</h3>
       <div class="sg-cats">${CATEGORIES.map(
         ([k, l]) => `<button type="button" class="sg-cat" data-cat="${k}" aria-pressed="${draft.category === k}">${esc(t(l))}</button>`

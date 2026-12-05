@@ -1,11 +1,11 @@
-// Search: jump to a Texas city, ZIP code, county, region or street address.
+// Search: jump to a city, ZIP code, county, region or street address in the picked state.
 //   - Cities (2,500+ people), counties and regions are matched on the device as you type.
 //   - Smaller towns and Census places come from TIGERweb when the local list runs short.
 //   - A 5-digit ZIP goes to the Census ZIP Code Tabulation Area's center (TIGERweb).
 //   - Something that looks like a street address goes through our Worker to the Census geocoder.
 // Picking a result moves the map there and drops the area panel's pin on it.
 // Recent picks are kept on this device only.
-import { APP } from "./config.js";
+import { APP, STATE } from "./config.js";
 import { fetchJSON } from "./data/fetch.js";
 import { loadCounties } from "./data/counties.js";
 import { milesBetween } from "./near.js";
@@ -14,7 +14,7 @@ import { t } from "./i18n.js";
 const esc = (s) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const TIGER = "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb";
-const API = /workers\.dev$|^stormline/.test(location.hostname) ? "/api/tx" : `${APP.apiBase}/api/tx`;
+const API = /workers\.dev$|^stormline/.test(location.hostname) ? "/api" : `${APP.apiBase}/api`;
 const RECENT_KEY = "stormline.search.v1";
 const fold = (s) => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[–—-]/g, " ").trim();
 const ICONS = {
@@ -82,8 +82,8 @@ export function initSearch({ map, metro, onPick }) {
     return [{ kind: "zip", label: a.ZCTA5, sub: town ? `${t("ZIP code")} · ${t("near")} ${town}` : t("ZIP code"), at, zoom: 12.5 }];
   }
   async function address(q) {
-    const j = await fetchJSON(`${API}/geocode?q=${encodeURIComponent(q)}`, { timeout: 10000 });
-    return (j.matches || []).map(([label, lng, lat]) => ({ kind: "address", label: label.toLowerCase().replace(/\b([a-z])/g, (c) => c.toUpperCase()).replace(/\b(Tx)\b/, "TX").replace(/\b(Ne|Nw|Se|Sw|Fm|Rm|Cr|Us|Sh|Ih)\b/g, (m) => m.toUpperCase()).replace(/, TX, (\d{5})$/, ", TX $1"), sub: t("Address"), at: [lng, lat], zoom: 16 }));
+    const j = await fetchJSON(`${API}/geo/geocode?state=${STATE.abbr}&q=${encodeURIComponent(q)}`, { timeout: 10000 });
+    return (j.matches || []).map(([label, lng, lat]) => ({ kind: "address", label: label.toLowerCase().replace(/\b([a-z])/g, (c) => c.toUpperCase()).replace(/\b(Ne|Nw|Se|Sw|Fm|Rm|Cr|Us|Sh|Ih)\b/g, (m) => m.toUpperCase()).replace(/, ([A-Za-z]{2}), (\d{5})$/, (m, st, z) => `, ${st.toUpperCase()} ${z}`), sub: t("Address"), at: [lng, lat], zoom: 16 }));
   }
 
   function render(state) {
@@ -93,12 +93,12 @@ export function initSearch({ map, metro, onPick }) {
       const rec = recent();
       list.innerHTML = rec.length
         ? `<li class="sr-h">${t("Recent")}</li>${rec.map((r, i) => row({ ...r, kindIcon: "recent" }, i)).join("")}`
-        : `<li class="sr-hint">${t("Try a city, a ZIP code like 75098, a county or a street address.")}</li>`;
+        : `<li class="sr-hint">${(STATE.abbr === "TX" ? t("Try a city, a ZIP code like 75098, a county or a street address.") : t("Try a city, a ZIP code, a county or a street address."))}</li>`;
       results = rec;
       return;
     }
     if (!rows.length) {
-      list.innerHTML = `<li class="sr-hint">${state === "busy" ? t("Searching…") : state === "error" ? t("Search isn't available right now. Try again in a minute.") : t("No places in Texas match that.")}</li>`;
+      list.innerHTML = `<li class="sr-hint">${state === "busy" ? t("Searching…") : state === "error" ? t("Search isn't available right now. Try again in a minute.") : t(`No places in ${STATE.name} match that.`)}</li>`;
       return;
     }
     list.innerHTML = rows.map((r, i) => row(r, i)).join("") + (state === "busy" ? `<li class="sr-hint sr-more">${t("Searching…")}</li>` : "");

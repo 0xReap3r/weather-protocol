@@ -192,7 +192,7 @@ export function initStorms({ map, beforeId, metro }) {
     const issued = s?.issued ? new Date(s.issued).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : null;
     const here = s?.here ?? null;
     const L = here > 0 ? SPC_LEVELS[here] : null;
-    const place = metro.id === metro.state.id ? "Texas" : metro.name;
+    const place = metro.id === metro.state.id ? metro.stateName : metro.name;
     const headline = s == null ? "Loading the outlook…"
       : s.err ? "The outlook isn't loading right now."
       : L ? `${L.name} risk ${DAYS[day - 1] === "Today" ? "today" : DAYS[day - 1] === "Tomorrow" ? "tomorrow" : "on day 3"}`
@@ -212,7 +212,7 @@ export function initStorms({ map, beforeId, metro }) {
       <div class="so-scale" role="img" aria-label="Risk ${here > 0 ? `${here} of 5` : "below 1 of 5"} here">
         ${SPC_LEVELS.slice(1).map((l) => `<span class="so-seg${here >= l.n ? " on" : ""}${here === l.n ? " here" : ""}" style="--c:${l.fill}"><i>${l.n}</i><b translate="no">${spcName(l.name)}</b></span>`).join("")}
       </div>
-      ${s && s.state > (here ?? 0) ? `<p class="so-note">Highest in Texas: <strong style="color:${SPC_LEVELS[s.state].fill}">${SPC_LEVELS[s.state].name} (${s.state}/5)</strong></p>` : ""}
+      ${s && s.state > (here ?? 0) ? `<p class="so-note">Highest in ${esc(metro.stateName)}: <strong style="color:${SPC_LEVELS[s.state].fill}">${SPC_LEVELS[s.state].name} (${s.state}/5)</strong></p>` : ""}
       ${s && Object.keys(s.threats || {}).length ? `<div class="so-threats">${Object.entries(s.threats).map(([id, p]) => {
         const name = views.find((x) => x[0] === id)?.[1] || id;
         const c = p ? PROB[probStep(p)].color : "var(--text-dim)";

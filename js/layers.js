@@ -1,8 +1,13 @@
 // Layer registry. Each layer is a chip in the top bar.
 // Phase 1 ships the chips and toggle state; data hooks (load/unload) arrive in later phases.
 // `phase` = the build-plan phase that connects real data, shown in the layer sheet.
+// Phase 19 (all states): `only: "TX"` = Texas-only data with no national version yet (hidden in
+// other states); `conus: true` = a lower-48-only product (hidden in Alaska and Hawaii). Texas keeps
+// its exact original wording (so its Spanish still matches); other states get the `else` variants.
+import { STATE, IS_TEXAS } from "./config.js";
+const tx = (texas, other) => (IS_TEXAS ? texas : other);
 
-export const LAYERS = [
+const ALL_LAYERS = [
   {
     id: "alerts",
     label: "Warnings",
@@ -14,8 +19,8 @@ export const LAYERS = [
   {
     id: "rivers",
     label: "Rivers",
-    hint: "River, creek and lake levels with official flood stages. Zoom in to see low-water crossings, which turn red inside a flood warning.",
-    source: "NOAA NWPS · USGS · Texas GIO low-water crossings",
+    hint: tx("River, creek and lake levels with official flood stages. Zoom in to see low-water crossings, which turn red inside a flood warning.", "River, creek and lake levels with official flood stages."),
+    source: tx("NOAA NWPS · USGS · Texas GIO low-water crossings", "NOAA NWPS · USGS"),
     phase: 2,
     defaultOn: true,
   },
@@ -23,6 +28,7 @@ export const LAYERS = [
     id: "rain",
     label: "Radar",
     hint: "Rain drops from live radar, looping the last 50 minutes",
+    conus: true,
     source: "NEXRAD via Iowa Environmental Mesonet",
     phase: 3,
     defaultOn: true,
@@ -31,6 +37,7 @@ export const LAYERS = [
     id: "storms",
     label: "Storms",
     hint: "Severe-storm and tornado risk for today, tomorrow and day 3, in SPC's 1–5 levels. Watches and warnings are on the Warnings layer.",
+    conus: true,
     source: "NOAA Storm Prediction Center",
     phase: 4,
     defaultOn: false,
@@ -38,16 +45,18 @@ export const LAYERS = [
   {
     id: "tropical",
     label: "Hurricanes",
-    hint: "Tropical storms and hurricanes from the National Hurricane Center: forecast cone, track, coastal watches and warnings, areas to watch over 7 days, and TxDOT hurricane evacuation routes.",
-    source: "NOAA National Hurricane Center · TxDOT",
+    hint: tx("Tropical storms and hurricanes from the National Hurricane Center: forecast cone, track, coastal watches and warnings, areas to watch over 7 days, and TxDOT hurricane evacuation routes.",
+      "Tropical storms and hurricanes from the National Hurricane Center: forecast cone, track, coastal watches and warnings, and areas to watch over 7 days."),
+    source: tx("NOAA National Hurricane Center · TxDOT", "NOAA National Hurricane Center"),
     phase: 14,
     defaultOn: false,
   },
   {
     id: "fires",
     label: "Fires",
-    hint: "Active wildfires in Texas, sized by acres, with containment and mapped fire edges, plus counties under a burn ban. Planned (prescribed) burns get their own gold symbol.",
-    source: "National Interagency Fire Center (WFIGS) · Texas A&M Forest Service",
+    hint: tx("Active wildfires in Texas, sized by acres, with containment and mapped fire edges, plus counties under a burn ban. Planned (prescribed) burns get their own gold symbol.",
+      "Active wildfires in and near the state, sized by acres, with containment and mapped fire edges. Planned (prescribed) burns get their own gold symbol."),
+    source: tx("National Interagency Fire Center (WFIGS) · Texas A&M Forest Service", "National Interagency Fire Center (WFIGS)"),
     phase: 14,
     defaultOn: false,
   },
@@ -57,6 +66,7 @@ export const LAYERS = [
     label: "Lakes",
     hint: "Texas's major reservoirs, filled to how full they are. Lakes above their normal full level are holding flood water and may be releasing it downstream.",
     source: "Texas Water Development Board",
+    only: "TX",
     phase: 14,
     defaultOn: false,
   },
@@ -72,8 +82,10 @@ export const LAYERS = [
   {
     id: "raintotal",
     label: "Rain totals",
-    hint: "How much rain has fallen in the last hour, 24 hours or 3 days, with county averages when zoomed out and measured totals from Texas weather stations.",
-    source: "NOAA MRMS radar estimates · TexMesonet",
+    hint: tx("How much rain has fallen in the last hour, 24 hours or 3 days, with county averages when zoomed out and measured totals from Texas weather stations.",
+      "How much rain has fallen in the last hour, 24 hours or 3 days, with county averages when zoomed out."),
+    source: tx("NOAA MRMS radar estimates · TexMesonet", "NOAA MRMS radar estimates"),
+    conus: true,
     phase: 4,
     defaultOn: false,
   },
@@ -92,6 +104,7 @@ export const LAYERS = [
     label: "Mesoscale discussions",
     hint: "SPC's short-fuse mesoscale discussions: areas a forecaster is watching right now for a possible watch, usually 1–4 hours out.",
     source: "NOAA Storm Prediction Center",
+    conus: true,
     phase: 15,
     defaultOn: false,
   },
@@ -110,6 +123,7 @@ export const LAYERS = [
     label: "Winter severity",
     hint: "WPC's 3-day Winter Storm Severity Index: how disruptive winter weather will be (Limited to Extreme), and whether ice, snow or blowing snow is driving it.",
     source: "NOAA Weather Prediction Center",
+    conus: true,
     phase: 16,
     defaultOn: false,
   },
@@ -119,6 +133,7 @@ export const LAYERS = [
     label: "Storm shape",
     hint: "The real radar reflectivity, recolored in a fainter, cooler palette so light rain barely tints the map — only a storm's real core glows, right through the roads and markers underneath.",
     source: "NEXRAD via Iowa Environmental Mesonet",
+    conus: true,
     phase: 17,
     defaultOn: false,
   },
@@ -128,6 +143,7 @@ export const LAYERS = [
     label: "Grid",
     hint: "Texas power grid status from ERCOT, from Normal up to Energy Emergency level 3, shown under the warnings banner.",
     source: "ERCOT grid conditions",
+    only: "TX",
     phase: 4,
     defaultOn: true,
   },
@@ -137,6 +153,7 @@ export const LAYERS = [
     label: "Rail",
     hint: "DART light rail, TRE, Silver Line and streetcar. Stations are flagged when a flood or tornado warning covers them or neighbors confirm flooding nearby.",
     source: "DART schedule data (GTFS)",
+    only: "TX",
     phase: 4,
     defaultOn: false,
   },
@@ -150,6 +167,11 @@ export const LAYERS = [
   },
 ];
 
+// What the picked state can show: Texas-only data stays in Texas; lower-48 products skip AK and HI.
+export const layerAvailable = (l) => (!l.only || l.only === STATE.abbr) && (!l.conus || STATE.conus);
+export const LAYERS = ALL_LAYERS.filter(layerAvailable);
+export const isAvailable = (id) => LAYERS.some((l) => l.id === id);
+
 const KEY = "stormline.layers.v1";
 
 export function loadLayerState() {
@@ -162,5 +184,9 @@ export function loadLayerState() {
 }
 
 export function saveLayerState(state) {
-  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (_) {}
+  // Merge, so a layer this state doesn't have keeps its setting for when the visitor switches back.
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
+    localStorage.setItem(KEY, JSON.stringify({ ...saved, ...state }));
+  } catch (_) {}
 }

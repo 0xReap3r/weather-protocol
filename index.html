@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>StormFront</title>
-  <meta name="description" content="Live severe-weather map for Texas: warnings, rivers, radar, grid status and neighbor reports. Official data first.">
+  <meta name="description" content="Live severe-weather map for every U.S. state: warnings, rivers, radar, storms and neighbor reports. Official data first.">
   <meta name="theme-color" content="#0a1119">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -21,7 +21,7 @@
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 </head>
 <body>
-  <div id="map" role="region" aria-label="Map of Texas"></div>
+  <div id="map" role="region" aria-label="Map"></div>
   <div class="crosshair" aria-hidden="true"></div>
 
   <header class="topbar">
@@ -239,7 +239,7 @@
     </div>
 
     <div data-view="about" hidden>
-      <p class="sheet-lead">A live picture of severe weather across Texas, built from public government data and reports from neighbors. It started in Dallas–Fort Worth; some features (DART rail, a few named gauges) are DFW-only for now.</p>
+      <p class="sheet-lead">A live picture of severe weather in every U.S. state and DC, built from public government data and reports from neighbors. It started in Dallas–Fort Worth and covered all of Texas before going nationwide; some layers (the ERCOT grid, lakes, rain gauges, burn bans, low-water crossings, DART rail and evacuation routes) are Texas-only for now.</p>
       <ul class="about-list">
         <li><strong>In danger now?</strong> Call 911. This map does not contact emergency services.</li>
         <li><strong>Warnings</strong> come from the National Weather Service. Keep Wireless Emergency Alerts on; this map can lag behind official warnings.</li>

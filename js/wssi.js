@@ -7,6 +7,7 @@
 import { contains } from "./near.js";
 import { fetchJSON } from "./data/fetch.js";
 import { STATE } from "./config.js";
+import { geomInArea, outlineReady } from "./statearea.js";
 
 const esc = (s) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -62,13 +63,14 @@ export function initWssi({ map, beforeId, openSheet }) {
   document.getElementById("legend-dock").append(card);
 
   // Nationwide service with no state attribute to filter on — a bbox is the only way to keep an
-  // Extreme-impact polygon over, say, Minnesota from being reported as the worst in Texas.
-  const BBOX = STATE.bounds.join(",");
+  // Extreme-impact polygon over, say, Minnesota from being reported as the worst in Texas. The box
+  // is the picked state plus ~25 mi; the outline test then drops polygons that only clip its corner.
+  const BBOX = STATE.bufferBounds.join(",");
   async function fetchLayer(id) {
     const url = `${BASE}/${id}/query?geometry=${encodeURIComponent(BBOX)}&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects`
       + `&outFields=impact,valid_time&returnGeometry=true&f=geojson`;
-    const j = await fetchJSON(url, { timeout: 15000 });
-    return (j.features || []).filter((f) => f.geometry && f.properties?.impact);
+    const [j] = await Promise.all([fetchJSON(url, { timeout: 15000 }), outlineReady]);
+    return (j.features || []).filter((f) => f.geometry && f.properties?.impact && geomInArea(f.geometry));
   }
 
   async function load() {
@@ -96,7 +98,7 @@ export function initWssi({ map, beforeId, openSheet }) {
     card.innerHTML = `
       <div class="rl-head"><span class="rl-title">Winter severity</span><span class="rl-time">${loadedAt ? "WPC" : err ? "unavailable" : "loading…"}</span></div>
       <p class="fc-head">${err && !loadedAt ? "Winter severity isn't loading right now." : !loadedAt ? "Loading…" :
-        areas.length ? `${areas.length} ${areas.length === 1 ? "area" : "areas"} with winter impact · worst: ${TITLE[worst.impact]}` : "No winter impact expected across Texas right now"}</p>
+        areas.length ? `${areas.length} ${areas.length === 1 ? "area" : "areas"} with winter impact · worst: ${TITLE[worst.impact]}` : (STATE.abbr === "TX" ? "No winter impact expected across Texas right now" : `No winter impact expected across ${STATE.name} right now`)}</p>
       ${areas.length ? `<ul class="fc-list">${areas.slice(0, 6).map((a, i) => `<li><button type="button" class="fc-row" data-wssi="${i}" style="--c:${WSSI_COLORS[a.impact]}">
         <span class="fc-dot" aria-hidden="true"></span><span class="fc-name">${esc(TITLE[a.impact])}</span><span class="fc-meta">${esc(periodText(a.valid))}</span></button></li>`).join("")}</ul>` : ""}
       <p class="rl-note">WPC's 3-day winter outlook: how disruptive, not just how much snow. Not a warning itself.</p>`;

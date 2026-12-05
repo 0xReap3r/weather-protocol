@@ -7,6 +7,7 @@ import { fetchJSON } from "./data/fetch.js";
 import { t, isEs } from "./i18n.js";
 import { loadCounties, countiesIn } from "./data/counties.js";
 import { loadMesonet } from "./data/texas.js";
+import { IS_TEXAS } from "./config.js";
 
 const esc = (s) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -230,7 +231,7 @@ export function initRainTotals({ map, metro, beforeId, openSheet }) {
     layerIds: ["raintotal", "raintotal-label", "raintotal-label-quiet", "mesonet-dot", "mesonet-label"],
     onToggle(v) {
       on = v; card.hidden = !v;
-      if (v) { render(); if (!stationsAt || Date.now() - stationsAt > 5 * 60 * 1000) loadStations(); }
+      if (v) { render(); if (IS_TEXAS && (!stationsAt || Date.now() - stationsAt > 5 * 60 * 1000)) loadStations(); }
     },
   };
 }

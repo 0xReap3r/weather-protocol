@@ -115,7 +115,9 @@ const clean = (places) =>
     lat: Math.round(Number(p.at?.[1]) * 1000) / 1000,
     lng: Math.round(Number(p.at?.[0]) * 1000) / 1000,
     county: p.county ? String(p.county).slice(0, 40) : null,
-  })).filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng) && p.lat > 24 && p.lat < 50 && p.lng > -125 && p.lng < -66);
+    // Places saved before Phase 19 carry no state; every one of those is in Texas.
+    state: /^[A-Z]{2}$/.test(String(p.state || "")) ? p.state : p.county ? "TX" : null,
+  })).filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng) && p.lat > 18.5 && p.lat < 71.6 && p.lng >= -180 && p.lng < -66.5); // 50 states + DC
 
 export async function handlePush(req, env, url, json) {
   if (!env.DB || !env.VAPID_PRIVATE_KEY || !env.VAPID_PUBLIC_KEY) return json({ error: "Push alerts aren't set up on the server yet." }, 503);
@@ -184,10 +186,19 @@ export async function checkAlerts(env) {
   }
 }
 
+// "2026-12-04T18:45:00-06:00" -> "6:45 PM" (en) / "6:45 p. m." (es), the clock time as NWS wrote it.
+function localClock(iso, lang) {
+  const m = /T(\d{2}):(\d{2})/.exec(iso || "");
+  if (!m) return null;
+  const h = Number(m[1]), h12 = h % 12 || 12;
+  return lang === "es" ? `${h12}:${m[2]} ${h < 12 ? "a. m." : "p. m."}` : `${h12}:${m[2]} ${h < 12 ? "AM" : "PM"}`;
+}
+
 async function checkAlertsInner(env) {
   await schema(env.DB);
   const now = Date.now();
-  const q = `${NWS}?area=TX&status=actual&message_type=alert&event=${encodeURIComponent(ALL_EVENTS.join(","))}`;
+  // Every state (Phase 19): one nationwide request for just the warning types people can subscribe to.
+  const q = `${NWS}?status=actual&message_type=alert&event=${encodeURIComponent(ALL_EVENTS.join(","))}`;
   const r = await fetch(q, { headers: { Accept: "application/geo+json", "User-Agent": UA } });
   if (!r.ok) throw new Error(`NWS HTTP ${r.status}`);
   const data = await r.json();
@@ -205,12 +216,15 @@ async function checkAlertsInner(env) {
         const kind = kindOf(p.event);
         if (!kind) continue;
         const counties = (p.areaDesc || "").split(/;\s*/).map((c) => c.replace(/,\s*[A-Z]{2}$/, "").trim().toLowerCase());
-        const end = p.ends || p.expires ? new Date(p.ends || p.expires) : null;
-        const until = end ? end.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/Chicago" }) : null;
-        const untilEs = end ? end.toLocaleTimeString("es-US", { hour: "numeric", minute: "2-digit", timeZone: "America/Chicago" }) : null;
+        const alertStates = new Set((p.geocode?.UGC || []).map((c) => c.slice(0, 2)));
+        // NWS writes end times in the issuing office's own time zone; show that clock time as written.
+        const until = localClock(p.ends || p.expires, "en");
+        const untilEs = localClock(p.ends || p.expires, "es");
         for (const s of subs) {
           if (!s.kinds.includes(kind)) continue;
-          const hits = s.places.filter((pl) => (f.geometry ? contains(f.geometry, [pl.lng, pl.lat]) : pl.county && counties.includes(pl.county.toLowerCase())));
+          // County names repeat across states (there are 30 Washington Counties), so a county match also needs the state.
+          const hits = s.places.filter((pl) => (f.geometry ? contains(f.geometry, [pl.lng, pl.lat])
+            : pl.county && counties.includes(pl.county.toLowerCase()) && alertStates.has(pl.state || "TX")));
           if (!hits.length) continue;
           const names = hits.map((h) => h.name).join(", ");
           const first = hits[0];

@@ -3,7 +3,7 @@
 // Adding a metro later = add another entry to METROS. No other code changes needed.
 
 export const APP = {
-  name: "StormFront",            // final name, decided Oct 31, 2026 — a free community map for Texas
+  name: "StormFront",            // final name, decided Oct 31, 2026 — a free community map, all 50 states + DC since Dec 4
   tagline: "What's happening on your block",
   disclaimer:
     "Not an official warning service. Information can be wrong or late. Follow National Weather Service warnings and local officials. In danger? Call 911.",
@@ -81,24 +81,82 @@ export const METROS = {
 
 export const DEFAULT_METRO = "dfw";
 
-// Phase 9: the map covers all of Texas. The state block holds what's statewide; REGIONS are
-// named areas for the region picker, the "What's coming" city list and the top-bar name.
-// `grid`: "ercot" where ERCOT runs the grid, "mixed" where part of the area is on another
-// grid, null where none of it is (El Paso is on WECC, the Panhandle and Texarkana on SPP,
-// Beaumont on MISO). Region centers are approximate; radius is in km.
-export const STATE = {
-  id: "tx",
-  name: "Texas",
-  abbr: "TX",
-  fips: "48",
-  nwsAlertArea: "TX",
-  bounds: [-106.7, 25.8, -93.5, 36.6],
-  maxBounds: [-124, 10, -76, 39], // wide enough to follow Gulf and eastern Pacific storms toward Texas
-  view: { center: [-99.3, 31.3], zoom: 5.4 },
-  refresh: { alertsMs: 2 * 60 * 1000, gaugesMs: 5 * 60 * 1000 },
-};
+// Phase 9 made the map statewide; Phase 19 (Dec 4, 2026) made the state a choice: all 50 states
+// and DC (js/states.js), picked on first visit and saved on the device. Everything statewide reads
+// STATE, so it's built once here from the saved pick. Changing state saves and reloads the page
+// (the same as switching language), so no module ever has to react to a state change at runtime.
+import { stateByAbbr } from "./states.js";
 
-export const REGIONS = [
+const STATE_KEY = "stormline.state.v1";
+const BUFFER_DEG = 0.4; // ~25 mi: what each state's map also shows across its border
+
+// The saved state, or null on a true first visit. Visitors from the Texas-only days (any saved
+// StormFront setting) stay on Texas without being asked.
+function savedStateAbbr() {
+  try {
+    const v = localStorage.getItem(STATE_KEY);
+    if (v && stateByAbbr(v)) return v.toUpperCase();
+    for (let i = 0; i < localStorage.length; i++) {
+      if (/^stormline\.(layers|places|region|search|push|viewMode)\./.test(localStorage.key(i) || "")) {
+        localStorage.setItem(STATE_KEY, "TX");
+        return "TX";
+      }
+    }
+  } catch (_) { /* storage blocked: ask every time */ }
+  return null;
+}
+export const STATE_CHOSEN = savedStateAbbr();
+export function saveState(abbr) {
+  try { localStorage.setItem(STATE_KEY, String(abbr).toUpperCase()); } catch (_) {}
+}
+
+// Zoom that fits the bounds in the current window (Web Mercator), so a small state and a huge one
+// both open framed.
+function zoomFor([w, s, e, n]) {
+  const vw = typeof innerWidth === "number" ? innerWidth : 1200;
+  const W = (vw >= 960 ? vw - 432 : vw) * 0.9; // desktop: the area panel covers the right 432 px (app.js setPadding)
+  const H = (typeof innerHeight === "number" ? innerHeight : 800) * 0.7;
+  const y = (lat) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
+  const zx = Math.log2((W * 360) / (512 * Math.max(e - w, 0.05))); // MapLibre: the world is 512 px wide at zoom 0
+  const zy = Math.log2((H * 2 * Math.PI) / (512 * Math.max(y(n) - y(s), 0.002)));
+  return Math.max(2.5, Math.min(11, Math.min(zx, zy) - 0.2));
+}
+
+function buildState(st) {
+  const [w0, s, e, n] = st.bounds;
+  const w = Math.max(w0, -179.9); // Alaska: the map view stops at the date line
+  const view = { center: [(w + e) / 2, (s + n) / 2], zoom: zoomFor([w, s, e, n]) };
+  const base = {
+    id: st.abbr.toLowerCase(),
+    name: st.name,
+    abbr: st.abbr,
+    fips: st.fips,
+    nwsAlertArea: st.abbr,
+    near: st.near,                       // neighbor states whose border is within ~25 mi
+    conus: st.conus !== false,           // false = Alaska, Hawaii: no radar/MRMS/SPC/WPC layers
+    bounds: [w, s, e, n],
+    bufferBounds: [w - BUFFER_DEG, s - BUFFER_DEG, e + BUFFER_DEG, n + BUFFER_DEG],
+    bufferMiles: 25,
+    // Room to pan out and follow a hurricane or a storm system heading this way.
+    maxBounds: [Math.max(w - 18, -180), Math.max(s - 14, -60), Math.min(e + 18, 180), Math.min(n + 6, 84)],
+    view,
+    minZoom: Math.min(4.5, view.zoom - 0.6),
+    refresh: { alertsMs: 2 * 60 * 1000, gaugesMs: 5 * 60 * 1000 },
+  };
+  // Texas keeps its hand-tuned view from the Texas-only days.
+  if (st.abbr === "TX") Object.assign(base, { maxBounds: [-124, 10, -76, 39], view: { center: [-99.3, 31.3], zoom: 5.4 } });
+  return base;
+}
+
+// Until the first-visit picker answers, Texas stands in (nothing loads before the picker anyway).
+export const STATE = buildState(stateByAbbr(STATE_CHOSEN || "TX"));
+export const IS_TEXAS = STATE.abbr === "TX";
+
+// Texas's named regions (hand-tuned, with ERCOT grid flags). Other states get regions built from
+// their biggest cities once the town list loads (region.js). `grid`: "ercot" where ERCOT runs the
+// grid, "mixed" where part of the area is on another grid, null where none of it is (El Paso is on
+// WECC, the Panhandle and Texarkana on SPP, Beaumont on MISO). Centers are approximate; radius in km.
+const TEXAS_REGIONS = [
   { id: "dfw", name: "Dallas–Fort Worth", center: [-96.95, 32.85], zoom: 9, radius: 110, grid: "ercot" },
   { id: "houston", name: "Houston", center: [-95.37, 29.76], zoom: 9, radius: 110, grid: "ercot" },
   { id: "san-antonio", name: "San Antonio", center: [-98.49, 29.42], zoom: 9.3, radius: 90, grid: "ercot" },
@@ -120,6 +178,7 @@ export const REGIONS = [
   { id: "lubbock", name: "Lubbock", center: [-101.85, 33.58], zoom: 9.5, radius: 100, grid: "mixed" },
   { id: "amarillo", name: "Amarillo and the Panhandle", center: [-101.83, 35.22], zoom: 8.6, radius: 150, grid: null },
 ];
+export const REGIONS = IS_TEXAS ? TEXAS_REGIONS : [];
 
 // Friendlier names for some gauges; any NOAA gauge in the state shows without one.
 export const GAUGE_NAMES = Object.fromEntries(METROS.dfw.gauges.map((g) => [g.lid, g]));
