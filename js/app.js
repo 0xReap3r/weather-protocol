@@ -36,7 +36,7 @@ import { initLegends } from "./legends.js";
 import { initPush } from "./push.js";
 import { initRainTotals, rainTotalsAt, formatInches } from "./raintotals.js";
 import { contains, milesBetween } from "./near.js";
-import { fimLayers, exportTiles, NFHL, NFHL_ZONES_LAYER } from "./data/floodmaps.js";
+import { fimLayers, exportTiles, NFHL_TILES } from "./data/floodmaps.js";
 
 // First visit (Phase 19): ask which state before anything loads. Picking saves and reloads the page,
 // so everything below always runs for a state the visitor chose.
@@ -163,7 +163,7 @@ map.on("load", () => {
   // FEMA flood zones (National Flood Hazard Layer). FEMA only draws them when zoomed in.
   map.addSource("fema-zones", {
     type: "raster",
-    tiles: [exportTiles(NFHL, [NFHL_ZONES_LAYER])],
+    tiles: [NFHL_TILES],
     tileSize: 256,
     minzoom: 11,
     attribution: 'Flood zones: <a href="https://msc.fema.gov/" target="_blank" rel="noopener">FEMA NFHL</a>',
