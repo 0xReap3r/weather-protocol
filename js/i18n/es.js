@@ -350,8 +350,8 @@ export const ES = {
   "Light rail, subway, commuter rail and streetcar lines in and near the state. Stations are flagged when a flood or tornado warning covers them or neighbors confirm flooding nearby.":
     "Líneas de tren ligero, metro, tren de cercanías y tranvía en el estado y cerca. Las estaciones se marcan cuando un aviso de inundación o tornado las cubre o los vecinos confirman inundaciones cerca.",
   "National Transit Map (BTS), from agencies' schedule data": "Mapa Nacional de Transporte (BTS), de los datos de horarios de las agencias",
-  "Lakes, rain gauges and rail now work outside Texas: Army Corps of Engineers reservoirs (glowing when they're holding floodwater), rain measured today at airport and weather-network gauges in Rain totals, and every agency's light rail, subway, commuter rail and streetcar with flagged stations. Georgia and Louisiana also get their hurricane evacuation routes.":
-    "Lagos, pluviómetros y trenes ahora funcionan fuera de Texas: embalses del Cuerpo de Ingenieros del Ejército (brillan cuando retienen agua de inundación), la lluvia medida hoy en pluviómetros de aeropuertos y redes meteorológicas en Lluvia acumulada, y el tren ligero, metro, tren de cercanías y tranvía de cada agencia con estaciones marcadas. Georgia y Luisiana también tienen sus rutas de evacuación por huracán.",
+  "Lakes, rain gauges and rail now work outside Texas: Army Corps of Engineers reservoirs (glowing when they're holding floodwater), rain measured today at airport and weather-network gauges in Rain totals, and every agency's light rail, subway, commuter rail and streetcar with flagged stations. Georgia and Louisiana also get their hurricane evacuation routes drawn, and other coastal states link to their official evacuation map from the Hurricanes card.":
+    "Lagos, pluviómetros y trenes ahora funcionan fuera de Texas: embalses del Cuerpo de Ingenieros del Ejército (brillan cuando retienen agua de inundación), la lluvia medida hoy en pluviómetros de aeropuertos y redes meteorológicas en Lluvia acumulada, y el tren ligero, metro, tren de cercanías y tranvía de cada agencia con estaciones marcadas. Georgia y Luisiana también muestran sus rutas de evacuación por huracán, y los demás estados costeros enlazan a su mapa oficial de evacuación desde la tarjeta de Huracanes.",
   "Tropical storms and hurricanes from the National Hurricane Center: forecast cone, track, coastal watches and warnings, areas to watch over 7 days, and the state's hurricane evacuation routes.":
     "Tormentas tropicales y huracanes del Centro Nacional de Huracanes: cono de pronóstico, trayectoria, vigilancias y avisos costeros, zonas a vigilar en 7 días y las rutas de evacuación por huracán del estado.",
   "NOAA National Hurricane Center · Georgia DOT": "Centro Nacional de Huracanes de NOAA · Departamento de Transporte de Georgia",
@@ -866,6 +866,8 @@ const ev = (s) => ES_EVENTS[s] || s;
 export const ES_PATTERNS = [
   // Every state (Phase 19): sentences that name the picked state. "@S" stands for any state name.
   SP("^All of @S$", (m) => `Todo ${ste(m[1])}`),
+  SP("^Evacuation routes aren't drawn for @S\\. See the state's official map:$", (m) => `Las rutas de evacuación de ${ste(m[1])} no se muestran en el mapa. Vea el mapa oficial del estado:`),
+  SP("^@S's evacuation routes ↗$", (m) => `Rutas de evacuación de ${ste(m[1])} ↗`),
   SP("^Change state, now @S$", (m) => `Cambiar estado, ahora ${ste(m[1])}`),
   SP("^Showing states near @S\\. Tap to show only @S\\.$", (m) => `Mostrando estados cerca de ${ste(m[1])}. Toque para ver solo ${ste(m[2])}.`),
   SP("^Also show warnings in states near @S$", (m) => `Mostrar también alertas en estados cerca de ${ste(m[1])}`),

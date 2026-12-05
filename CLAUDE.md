@@ -36,7 +36,7 @@ or ≥ 1 ft above the guide curve; the feed's "Flood Storage" can't be read that
 IEM `api/1/currents.json` (browser-direct, ASOS/AWOS/USCRN/SCAN/state mesonets only, "rain since midnight",
 24-hr period only, dropped when > 3 h old); Rail = BTS National Transit Map (`loadNationalRail` in
 `js/data/transit.js`, lazy on chip-on, each route's 4 longest distinct shapes by objectIds); evacuation
-routes = `EVAC_SOURCES` in `js/tropical.js` (TX, GA, LA). No national free feed for grid emergency
+routes = `EVAC_SOURCES` in `js/tropical.js` (TX, GA, LA drawn); other coastal states get a link to the state's own public map (`EVAC_LINKS`: FL AL MS SC VA MD DE NJ CT RI MA; North Carolina deliberately held back — its 2024 layer needs a login, come back to it; none for ME/NH/NY/HI). No national free feed for grid emergency
 status, burn bans or low-water crossings — those stay Texas-only.
 Still true from Oct 28: prefer national feeds, so a state is config, not a rewrite.
 

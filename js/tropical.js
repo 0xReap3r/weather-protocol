@@ -28,6 +28,24 @@ const EVAC_SOURCES = {
     outFields: "RouteID", label: (p) => titleWords(((p.RouteID || "").split("_")[1] || "").trim()), source: "Louisiana DOTD · GOHSEP" },
 };
 export const EVAC_SOURCE = EVAC_SOURCES[STATE.abbr] || null;
+// Coastal states whose routes we can't draw (no open data layer) link to the state's own public map instead
+// (Dec 4). North Carolina is held back for now (its 2024 route layer needs a login; revisit). No link for
+// ME/NH/NY (no statewide public route map) or Hawaii (its evacuation maps are for tsunamis).
+const EVAC_LINKS = {
+  FL: ["Florida Division of Emergency Management", "https://www.floridadisaster.org/knowyourzone"],
+  AL: ["Alabama DOT", "https://www.dot.state.al.us/programs/pdf/SWTP/HurricanePost.pdf"],
+  MS: ["Mississippi DOT", "https://mdot.ms.gov/portal/hurricane_preparedness"],
+  SC: ["South Carolina Emergency Management", "https://scemd.org/prepare/know-your-zone/hurricane-traffic-management/"],
+  VA: ["Virginia Dept. of Emergency Management", "https://www.vdem.virginia.gov/know-your-zone/"],
+  MD: ["Maryland Dept. of Emergency Management", "https://mdem.maryland.gov/action/Pages/know-your-zone-md.aspx"],
+  DE: ["Delaware DOT", "https://hub.arcgis.com/maps/delaware::delaware-evacuation-routes-2-0/about"],
+  NJ: ["New Jersey Office of Emergency Management", "https://www.nj.gov/njoem/plan-prepare/evacuation-routes.shtml"],
+  CT: ["Connecticut DEMHS", "https://portal.ct.gov/knowyourzone"],
+  RI: ["Rhode Island Emergency Management", "https://riema.ri.gov/planning-mitigation/evacuation"],
+  MA: ["Massachusetts Emergency Management", "https://www.mass.gov/knowyourzone"],
+};
+export const EVAC_LINK = EVAC_SOURCE ? null : EVAC_LINKS[STATE.abbr] || null;
+const evacLinkHTML = () => (EVAC_LINK ? `<a class="near-btn evac-link" href="${EVAC_LINK[1]}" target="_blank" rel="noopener">${esc(`${SN}'s evacuation routes`)} ↗</a>` : "");
 const L = { outlook: 3, points: 5, track: 6, cone: 7, warn: 8, past: 11 };
 const TTL = 15 * 60 * 1000;
 
@@ -163,6 +181,7 @@ export function initTropical({ map, beforeId, openSheet, onChange }) {
         ${areas ? `<li><span class="sl-sw" style="--c:transparent;border:1.5px dashed ${OUTLOOK.Medium}"></span><span>Areas to watch</span><b>${areas}</b></li>` : ""}
         ${evacLoaded ? `<li><span class="sl-sw" style="--c:${EVAC_COLOR};height:3px"></span><span>Evacuation routes</span></li>` : ""}
       </ul>
+      ${EVAC_LINK ? `<p class="rl-note evac-note"><span>Evacuation routes aren't drawn for ${esc(SN)}. See the state's official map:</span> <a href="${EVAC_LINK[1]}" target="_blank" rel="noopener" translate="no">${esc(EVAC_LINK[0])} ↗</a></p>` : ""}
       <p class="rl-note">Impacts reach far outside the cone.</p>`;
   }
 
@@ -190,7 +209,7 @@ export function initTropical({ map, beforeId, openSheet, onChange }) {
         <div><span class="st-l">Gusts</span><span class="st-v fire-v">${mph(p.gust) ?? "—"}<small>mph</small></span></div>
         <div><span class="st-l">Moving</span><span class="st-v fire-v">${p.tcspd != null ? Math.round(p.tcspd * 1.15078) : "—"}<small>mph</small></span></div>
       </div>
-      ${texas ? `<p class="near-911" style="border-color:${s.color}">${SN} is inside this storm's forecast cone${warnTX ? `, and NHC has coastal watches or warnings for ${SN}` : ""}. Follow your county's evacuation orders and the National Weather Service.</p>` : ""}
+      ${texas ? `<p class="near-911" style="border-color:${s.color}">${SN} is inside this storm's forecast cone${warnTX ? `, and NHC has coastal watches or warnings for ${SN}` : ""}. Follow your county's evacuation orders and the National Weather Service.</p>${evacLinkHTML() ? `<div class="near-actions">${evacLinkHTML()}</div>` : ""}` : ""}
       ${fut.length ? `<table class="ladder"><caption>Forecast</caption><tbody>${fut.map((q) => {
         const t = strength(q.properties.maxwind);
         return `<tr><th><span class="lad-dot" style="background:${t.color}"></span>${esc(q.properties.datelbl || "")}</th><td>${esc(t.name)}</td><td>${mph(q.properties.maxwind)} mph</td></tr>`;
