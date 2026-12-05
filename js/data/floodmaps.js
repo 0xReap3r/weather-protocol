@@ -39,7 +39,10 @@ const zoneCache = new Map();
 export async function femaZone([lng, lat]) {
   const key = `${lat.toFixed(4)},${lng.toFixed(4)}`;
   if (zoneCache.has(key)) return zoneCache.get(key);
-  const j = await fetchJSON(`${API}/geo/floodzone?lat=${lat.toFixed(4)}&lng=${lng.toFixed(4)}`, { timeout: 15000 });
+  const url = `${API}/geo/floodzone?lat=${lat.toFixed(4)}&lng=${lng.toFixed(4)}`;
+  // FEMA throttles bursts; one retry after a short pause clears almost all of those.
+  const j = await fetchJSON(url, { timeout: 15000 })
+    .catch(() => new Promise((r) => setTimeout(r, 1500)).then(() => fetchJSON(url, { timeout: 15000 })));
   if (j.error) throw new Error(j.error);
   const a = j.zone || null;
   const out = a ? describeZone(a) : { zone: null, label: "No FEMA flood map here", risk: "unmapped", note: "FEMA hasn't mapped flood zones at this spot." };
