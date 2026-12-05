@@ -329,6 +329,15 @@ export const ES = {
   "Army Corps of Engineers reservoirs in and near the state. Lakes holding floodwater glow, since they may be releasing it downstream.":
     "Embalses del Cuerpo de Ingenieros del Ejército en el estado y cerca. Los lagos que retienen agua de inundación brillan, ya que podrían estar soltándola río abajo.",
   "U.S. Army Corps of Engineers": "Cuerpo de Ingenieros del Ejército de EE. UU.",
+  "How much rain has fallen in the last hour, 24 hours or 3 days, with county averages when zoomed out and rain measured today at airport and weather-network gauges.":
+    "Cuánta lluvia ha caído en la última hora, 24 horas o 3 días, con promedios por condado al alejar el mapa y la lluvia medida hoy en pluviómetros de aeropuertos y redes meteorológicas.",
+  "NOAA MRMS radar estimates · Iowa Environmental Mesonet": "Estimaciones de radar NOAA MRMS · Iowa Environmental Mesonet",
+  "Radar estimate. Circles are rain gauges: rain since midnight.": "Estimación de radar. Los círculos son pluviómetros: lluvia desde la medianoche.",
+  "Radar estimate. Rain gauges show on 24 hr.": "Estimación de radar. Los pluviómetros aparecen en 24 h.",
+  "Airport weather station": "Estación meteorológica de aeropuerto", "Weather station": "Estación meteorológica", "Rain today": "Lluvia hoy",
+  "Rain today is what this gauge has measured since midnight local time.": "La lluvia de hoy es lo que este pluviómetro ha medido desde la medianoche, hora local.",
+  "Gusts to {0} mph.": "Ráfagas de hasta {0} mph.", "(over 2 hours old)": "(de hace más de 2 horas)",
+  "Measured by a rain gauge at this station, collected by the": "Medido por un pluviómetro en esta estación, recopilado por el",
   "Lake levels aren't loading right now.": "Los niveles de los lagos no están cargando ahora.", "Loading lakes…": "Cargando lagos…",
   "Daily levels from the Texas Water Development Board. A lake above full is holding flood water; follow the river authority and NWS for releases downstream.":
     "Niveles diarios de la Junta de Desarrollo de Agua de Texas. Un lago por encima de su nivel lleno retiene agua de inundación; siga a la autoridad del río y al NWS sobre descargas río abajo.",
