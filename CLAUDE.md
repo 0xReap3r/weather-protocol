@@ -15,8 +15,10 @@ unless the user says otherwise.
 
 Decision Dec 4 (Phase 19, replaces the Oct 28 "Texas only" decision): every state. A visitor picks a
 state on first visit (`js/statepicker.js`; "Use my location" pre-fills it, asked only on tap), saved in
-localStorage `stormline.state.v1`, changeable from the menu (Tools → Change state); picking reloads the
-page. Anyone with an older saved setting (`stormline.layers|places|region|search|push|viewMode.*`) is
+localStorage `stormline.state.v1`, changeable by tapping the place name in the top bar (`#state-btn`: "Dallas–Fort Worth · TX ⌄";
+just "TX ⌄" on phones, where the status pill shrinks to its dot under 420 px) or from the menu
+(Tools → Change state); the picker lists up to 4 recent states (`stormline.recentStates.v1`) as
+one-tap chips. Picking reloads the page. Anyone with an older saved setting (`stormline.layers|places|region|search|push|viewMode.*`) is
 put on Texas silently. "Only your state" = the state plus ~25 mi across its border (`STATE.bufferMiles`),
 with a dimmed veil outside the border; the map can still pan out (hurricanes). Texas-only layers stay
 Texas-only for now; once the rest is built, the plan is to research each state's equivalents (grid

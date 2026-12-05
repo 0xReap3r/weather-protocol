@@ -770,7 +770,7 @@ export const ES = {
   // ---------- Every state (Phase 19) ----------
   // State names that differ in Spanish (the rest are spelled the same).
   ...ST_ES,
-  "Which state are you in?": "¿En qué estado está?", "Change state": "Cambiar estado", "Use my location": "Usar mi ubicación",
+  "Which state are you in?": "¿En qué estado está?", "Recent": "Recientes", "Change state": "Cambiar estado", "Use my location": "Usar mi ubicación",
   "Type a state": "Escriba un estado", "Finding your state…": "Buscando su estado…", "Looks like": "Parece que es",
   "The map shows one state at a time — its warnings, rivers, storms and fires, plus about 25 miles across the border. You can change it anytime from the menu.":
     "El mapa muestra un estado a la vez — sus alertas, ríos, tormentas e incendios, más unas 25 millas al otro lado de la frontera. Puede cambiarlo cuando quiera desde el menú.",
@@ -814,6 +814,7 @@ const ev = (s) => ES_EVENTS[s] || s;
 export const ES_PATTERNS = [
   // Every state (Phase 19): sentences that name the picked state. "@S" stands for any state name.
   SP("^All of @S$", (m) => `Todo ${ste(m[1])}`),
+  SP("^Change state, now @S$", (m) => `Cambiar estado, ahora ${ste(m[1])}`),
   SP("^Map of @S$", (m) => `Mapa de ${ste(m[1])}`),
   SP("^outside @S$", (m) => `fuera de ${ste(m[1])}`),
   SP("^Show @S$", (m) => `Ver ${ste(m[1])}`),

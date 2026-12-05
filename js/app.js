@@ -64,6 +64,12 @@ document.title = APP.name;
 $("#app-name").textContent = APP.name;
 $(".mn-brand").textContent = APP.name;
 $("#metro-name").textContent = metro.name;
+// Tap the place name to switch states (Phase 19). The state's abbreviation shows when the place name
+// is a region (Dallas–Fort Worth · TX), and is all that shows on a phone.
+$("#metro-state").textContent = metro.stateAbbr;
+$("#state-btn").dataset.region = String(metro.name !== metro.stateName);
+$("#state-btn").setAttribute("aria-label", `Change state, now ${metro.stateName}`);
+$("#state-btn").addEventListener("click", () => openStatePicker());
 $("#map").setAttribute("aria-label", `Map of ${metro.stateName}`);
 loadCounties(metro).catch(() => {}); // statewide county outlines (zone alerts, region lists, push matching)
 $("#disclaimer").textContent = APP.disclaimer;
@@ -447,6 +453,7 @@ window.stormlineMap = map; // handy for debugging in the browser console
 map.on("moveend", () => metro.setCenter(map.getCenter().toArray(), map.getZoom()));
 metro.onChange(() => {
   $("#metro-name").textContent = metro.name;
+  $("#state-btn").dataset.region = String(metro.name !== metro.stateName);
   alertList = regionAlerts();
   renderBanner();
   if (currentView === "alerts") renderAlertList();
