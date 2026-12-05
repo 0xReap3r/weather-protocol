@@ -19,6 +19,7 @@ import { initStorms } from "./storms.js";
 import { initFires } from "./fires.js";
 import { initTropical } from "./tropical.js";
 import { initLakes } from "./lakes.js";
+import { initCorpsLakes } from "./corpslakes.js";
 import { initShelters } from "./shelters.js";
 import { initMesoDiscussion } from "./mesodiscussion.js";
 import { initSuggest } from "./suggest.js";
@@ -180,7 +181,7 @@ map.on("load", () => {
   MAP_LAYERS.tropical = tropical.layerIds;
   fires = initFires({ map, metro, beforeId: firstLabel, openSheet, onChange: () => near?.render() });
   MAP_LAYERS.fires = fires.layerIds;
-  lakes = isAvailable("lakes") ? initLakes({ map, beforeId: firstLabel, openSheet }) : null;
+  lakes = isAvailable("lakes") ? (IS_TEXAS ? initLakes : initCorpsLakes)({ map, beforeId: firstLabel, openSheet }) : null;
   MAP_LAYERS.lakes = lakes?.layerIds || [];
   meso = isAvailable("mesodiscussion") ? initMesoDiscussion({ map, beforeId: firstLabel, openSheet }) : null;
   MAP_LAYERS.mesodiscussion = meso?.layerIds || [];

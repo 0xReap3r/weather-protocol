@@ -126,3 +126,34 @@ export async function floodZoneTileRoute(req, ctx, cors, url) {
     }
   });
 }
+
+// Army Corps of Engineers reservoirs, every state (Dec 4; Texas keeps its TWDB lakes): the Corps
+// Water Management System via the Internet of Water's Access2Water proxy (one request lists all
+// ~540 Corps projects with their latest readings). Trimmed and cached an hour, D1 fallback.
+//   GET /api/geo/corps-lakes   { at, lakes: [[name, state, lng, lat, office, slug, elevFt, guideCurveFt,
+//                                 pctFloodPool, outflowCfs, readingTime], …] }
+// Only "Percent Flood Pool" and elevation vs. the "Elevation Rule Curve" (guide curve) say a lake is
+// holding floodwater; the feed's "Flood Storage" can't be read that way (Jennings Randolph reports
+// 80,000 ac-ft of it at 0% of flood pool), so it isn't passed along.
+const A2W = "https://api.wwdh.internetofwater.app/collections/usace-edr/locations?f=json&limit=1000";
+async function corpsLakes() {
+  const r = await fetch(A2W, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(25000) });
+  if (!r.ok) throw new Error(`Access2Water ${r.status}`);
+  const j = await r.json();
+  const lakes = [];
+  for (const f of j.features || []) {
+    const p = f.properties || {};
+    const [lng, lat] = f.geometry?.coordinates || [];
+    if (!Number.isFinite(lng) || !Number.isFinite(lat)) continue;
+    const ts = (label, unit) => (p.timeseries || []).find((t) => t.label === label && (!unit || t.unit === unit));
+    const elev = ts("Elevation", "ft"), rule = ts("Elevation Rule Curve", "ft"), pct = ts("Percent Flood Pool", "%"), out = ts("Outflow", "cfs");
+    if (!elev && !pct && !out) continue; // nothing current to show
+    const time = [elev, pct, out].map((t) => t?.latest_time).filter(Boolean).sort().pop() || null;
+    lakes.push([p.public_name || p.name, p.state || null, n(lng, 4), n(lat, 4), p.provider || null, p.slug || null,
+      n(elev?.latest_value), n(rule?.latest_value), n(pct?.latest_value), n(out?.latest_value, 0), time]);
+  }
+  return { at: new Date().toISOString(), lakes };
+}
+export async function corpsLakesRoute(req, env, ctx, json) {
+  return (await cached(env, ctx, req, "corps-lakes", 3600, corpsLakes)) || json({ error: "Army Corps lake levels are unavailable right now." }, 502);
+}
