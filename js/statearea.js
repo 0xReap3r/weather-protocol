@@ -79,6 +79,11 @@ export function geomInArea(g) {
   return polys.some((poly) => inPoly(c, poly));
 }
 
+// "Nearby states" on: the veil goes almost clear so neighbors' storms read at full strength.
+export function setMaskStrength(map, beyond) {
+  if (map.getLayer("state-mask")) map.setPaintProperty("state-mask", "fill-opacity", beyond ? 0.12 : 0.5);
+}
+
 export function addStateMask(map) {
   map.addSource("state-mask", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
   map.addSource("state-line", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
