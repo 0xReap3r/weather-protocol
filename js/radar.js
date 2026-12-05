@@ -5,6 +5,9 @@
 // value with the radar's own palette (index → dBZ = index × 0.5 − 32.5), and place a drop
 // on an evenly spaced grid wherever it's raining. Drop color and size show intensity.
 // Six frames (50 min ago → now) loop; reduced-motion readers see the latest frame only.
+// Smooth playback (Dec 5): two identical drop layers take turns. Each new frame is loaded into the
+// hidden one and the two cross-fade (MapLibre paint transitions), so rain drifts from frame to frame
+// instead of blinking. Reduced motion: no fade, latest frame only.
 
 const TILE = (suffix, bust, z, x, y) =>
   `https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913${suffix}/${z}/${x}/${y}.png?_=${bust}`;
@@ -115,23 +118,33 @@ export function initRadar(map, { beforeId, isOn }) {
   let computeToken = 0;
 
   if (!map.hasImage("rain-drop")) map.addImage("rain-drop", dropImage(), { sdf: true });
-  map.addSource("radar-drops", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-  map.addLayer(
-    {
-      id: "radar-drops",
-      type: "symbol",
-      source: "radar-drops",
-      layout: {
-        "icon-image": "rain-drop",
-        "icon-size": ["get", "size"],
-        "icon-allow-overlap": true,
-        "icon-ignore-placement": true,
-        "symbol-sort-key": ["get", "dbz"],
+  const FADE_MS = 520;
+  const OPACITY = 0.9;
+  const LAYERS = ["radar-drops", "radar-drops-b"];
+  for (const [n, id] of LAYERS.entries()) {
+    map.addSource(id, { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+    map.addLayer(
+      {
+        id,
+        type: "symbol",
+        source: id,
+        layout: {
+          "icon-image": "rain-drop",
+          "icon-size": ["get", "size"],
+          "icon-allow-overlap": true,
+          "icon-ignore-placement": true,
+          "symbol-sort-key": ["get", "dbz"],
+        },
+        paint: {
+          "icon-color": ["get", "color"],
+          "icon-opacity": n === 0 ? OPACITY : 0,
+          "icon-opacity-transition": { duration: reduce.matches ? 0 : FADE_MS, delay: 0 },
+        },
       },
-      paint: { "icon-color": ["get", "color"], "icon-opacity": 0.9 },
-    },
-    beforeId
-  );
+      beforeId
+    );
+  }
+  let front = 0; // which of LAYERS is showing
 
   /* Build drops for one frame over the visible map */
   async function computeFrame(f, token) {
@@ -192,16 +205,28 @@ export function initRadar(map, { beforeId, isOn }) {
       const fc = await computeFrame(f, token);
       if (token !== computeToken || !fc) return;
       frameData[f] = fc;
-      if (f === frame || (f === FRAMES.length - 1 && !frameData[frame])) show(f);
+      if (f === frame || (f === FRAMES.length - 1 && !frameData[frame])) show(f, { instant: !playing });
     }
   }
 
-  function show(i) {
+  // Load the frame into the hidden layer, then fade it in while the shown one fades out.
+  function show(i, { instant = false } = {}) {
     if (!frameData[i]) return;
+    const same = i === frame && shownData === frameData[i];
     frame = i;
-    map.getSource("radar-drops")?.setData(frameData[i]);
+    if (!same) {
+      const back = 1 - front;
+      map.getSource(LAYERS[back])?.setData(frameData[i]);
+      const dur = instant || reduce.matches ? 0 : FADE_MS;
+      for (const id of LAYERS) map.setPaintProperty(id, "icon-opacity-transition", { duration: dur, delay: 0 });
+      map.setPaintProperty(LAYERS[back], "icon-opacity", OPACITY);
+      map.setPaintProperty(LAYERS[front], "icon-opacity", 0);
+      front = back;
+      shownData = frameData[i];
+    }
     paintTime();
   }
+  let shownData = null;
 
   function paintTime() {
     if (!latest) { timeEl.textContent = ""; return; }
@@ -214,8 +239,10 @@ export function initRadar(map, { beforeId, isOn }) {
   function tick() {
     let next = (frame + 1) % FRAMES.length;
     for (let k = 0; k < FRAMES.length && !frameData[next]; k++) next = (next + 1) % FRAMES.length;
-    show(next);
-    timer = setTimeout(tick, next === FRAMES.length - 1 ? 1800 : 600);
+    show(next, { instant: next < frame });
+    // Each frame holds a little longer than the fade so the motion reads as a drift, not a flicker;
+    // the latest frame holds longest, and the jump back to the oldest frame is an instant cut.
+    timer = setTimeout(tick, next === FRAMES.length - 1 ? 2200 : 850);
   }
 
   function setPlaying(p) {
@@ -223,7 +250,7 @@ export function initRadar(map, { beforeId, isOn }) {
     clearTimeout(timer);
     playBtn.textContent = playing ? "Pause" : "Play";
     playBtn.setAttribute("aria-pressed", String(playing));
-    if (playing && isOn()) timer = setTimeout(tick, 600);
+    if (playing && isOn()) timer = setTimeout(tick, 850);
     else show(FRAMES.length - 1);
   }
   playBtn.addEventListener("click", () => setPlaying(!playing));
@@ -253,7 +280,7 @@ export function initRadar(map, { beforeId, isOn }) {
   });
 
   return {
-    layerIds: ["radar-drops"],
+    layerIds: LAYERS,
     onToggle(on) {
       legend.hidden = !on;
       if (on) { recompute(); setPlaying(playing || !reduce.matches); }

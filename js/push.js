@@ -15,6 +15,7 @@ export const PUSH_KINDS = [
   ["flood", "Flash flood and flood warnings", true],
   ["severe", "Severe thunderstorm warnings", false],
   ["winter", "Winter storm, ice and extreme cold warnings", false],
+  ["rain", "Heavy rain starting in the next hour (forecast)", true],
 ];
 
 const b64ToBytes = (s) => {
@@ -108,7 +109,7 @@ export function initPush({ metro, getPlaces, toast }) {
     const denied = Notification.permission === "denied";
     root.innerHTML = `
       <h3 class="near-h">Alerts on this device <span class="near-h-note">${st.on ? "on" : "off"}</span></h3>
-      <p class="near-note">${st.on ? `We'll notify this device when an NWS warning you picked covers ${n ? `one of your ${n} place${n > 1 ? "s" : ""}` : "a saved place (save one above)"}.` : "Get a notification when an NWS warning covers one of your places, even with the map closed."}</p>
+      <p class="near-note">${st.on ? `We'll notify this device when an NWS warning you picked covers ${n ? `one of your ${n} place${n > 1 ? "s" : ""}` : "a saved place (save one above)"}.` : "Get a notification when an NWS warning covers one of your places or heavy rain is about to start there, even with the map closed."}</p>
       <div class="push-kinds">${PUSH_KINDS.map(([id, label]) => `<label class="push-kind"><input type="checkbox" data-push-kind="${id}" ${st.kinds.includes(id) ? "checked" : ""}> ${esc(label)}</label>`).join("")}</div>
       <div class="near-actions">
         ${st.on
@@ -149,8 +150,8 @@ export function initPush({ metro, getPlaces, toast }) {
     if (!canOffer()) return;
     offerFor = { name, at, save: saveIt };
     bar.querySelector(".ao-text").textContent = saveIt
-      ? "Get alerts for this spot? We'll notify this device when a tornado or flood warning covers it."
-      : `Get alerts for ${name}? We'll notify this device when a tornado or flood warning covers it.`;
+      ? "Get alerts for this spot? We'll notify this device when a tornado or flood warning covers it, or heavy rain is about to start."
+      : `Get alerts for ${name}? We'll notify this device when a tornado or flood warning covers it, or heavy rain is about to start.`;
     bar.hidden = false;
   }
   function closeOffer(snooze) {

@@ -9,7 +9,7 @@ import { recordHealth } from "./health.js";
 
 const NWS = "https://api.weather.gov/alerts/active";
 const UA = "StormFront/1.0 (public severe-weather map; https://weather-protocol.protocolxv-dev.workers.dev)";
-const MAX_PUSHES_PER_RUN = 35;   // free plan allows 50 subrequests per invocation
+const MAX_PUSHES_PER_RUN = 33;   // free plan allows 50 subrequests per invocation (NWS + up to 2 rain-forecast calls + pushes)
 const MAX_PLACES = 10;
 
 // Alert kinds people can choose, and the NWS events in each.
@@ -18,6 +18,7 @@ export const KINDS = {
   flood: ["Flash Flood Warning", "Flash Flood Emergency", "Flood Warning"],
   severe: ["Severe Thunderstorm Warning"],
   winter: ["Winter Storm Warning", "Ice Storm Warning", "Blizzard Warning", "Extreme Cold Warning", "Hard Freeze Warning"],
+  rain: [], // not an NWS warning: our own heavy-rain-coming check below (checkRain)
 };
 const ALL_EVENTS = [...new Set(Object.values(KINDS).flat())];
 // Spanish push text (NWS's own Spanish event names) for subscribers who use the app in Spanish.
@@ -52,6 +53,8 @@ async function schema(db) {
       url TEXT NOT NULL, tag TEXT, created INTEGER NOT NULL, pushed INTEGER NOT NULL DEFAULT 0, read INTEGER NOT NULL DEFAULT 0)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS inbox_sub ON inbox (sub_id, read)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS inbox_push ON inbox (pushed)`),
+    // Heavy-rain alerts (Dec 5): one per place per RAIN_QUIET_MS, keyed by subscription + place.
+    db.prepare(`CREATE TABLE IF NOT EXISTS rainseen (key TEXT PRIMARY KEY, at INTEGER NOT NULL)`),
   ]);
   // Added Oct 28 (Spanish): the language each device uses for its alert text.
   try { await db.prepare("ALTER TABLE subs ADD COLUMN lang TEXT NOT NULL DEFAULT 'en'").run(); } catch (_) { /* already there */ }
@@ -144,7 +147,7 @@ export async function handlePush(req, env, url, json) {
 
   if (path === "/subscribe") {
     const places = clean(body.places);
-    const kinds = (Array.isArray(body.kinds) ? body.kinds : ["tornado", "flood"]).filter((k) => k in KINDS);
+    const kinds = (Array.isArray(body.kinds) ? body.kinds : ["tornado", "flood", "rain"]).filter((k) => k in KINDS);
     const lang = body.lang === "es" ? "es" : "en";
     await env.DB.prepare(`INSERT INTO subs (id, endpoint, places, kinds, created, updated, lang) VALUES (?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET places = excluded.places, kinds = excluded.kinds, updated = excluded.updated, lang = excluded.lang, fails = 0`)
@@ -194,9 +197,89 @@ function localClock(iso, lang) {
   return lang === "es" ? `${h12}:${m[2]} ${h < 12 ? "a. m." : "p. m."}` : `${h12}:${m[2]} ${h < 12 ? "AM" : "PM"}`;
 }
 
+/* ---------- Heavy rain coming (Dec 5) ---------- */
+// Every 15 minutes, one Open-Meteo request (HRRR-based 15-minute rain forecast, the same model as the
+// map's "Rain now" card) covers every place whose owner picked "Heavy rain": up to 100 points per call,
+// nearby places share a ~1 km point. A place gets a message when 0.10 in or more of rain is forecast in
+// one 15-minute slot within the next hour (about 0.4 in/hr, past the NWS "heavy rain" mark) and it isn't
+// already raining that hard. At most one per place every 3 hours. A forecast, not a warning: worded so.
+const OPEN_METEO = "https://api.open-meteo.com/v1/forecast";
+const HEAVY_IN_15 = 0.1;
+const RAIN_QUIET_MS = 3 * 3600e3;
+const MAX_RAIN_POINTS = 200;
+function rainText(lang, name, mins, amt) {
+  const a = amt >= 0.995 ? amt.toFixed(1) : amt.toFixed(2);
+  if (lang === "es") {
+    return [`Lluvia fuerte pronto: ${name}`, `Se pronostica lluvia fuerte en ${name} ${mins <= 15 ? "en los próximos 15 minutos" : `en unos ${mins} minutos`} (hasta ${a} pulg. en 15 min). Es un pronóstico, no un aviso. Nunca maneje hacia el agua.`];
+  }
+  return [`Heavy rain soon: ${name}`, `Heavy rain is forecast at ${name} ${mins <= 15 ? "in the next 15 minutes" : `in about ${mins} minutes`} (up to ${a} in in 15 min). A forecast, not a warning. Never drive into water.`];
+}
+export async function checkRain(env, subs, now) {
+  const want = subs.filter((s) => s.kinds.includes("rain") && s.places.length);
+  if (!want.length) return [];
+  const points = new Map(); // "lat,lng" (0.01°) -> [{ s, pl }]
+  for (const s of want) for (const pl of s.places) {
+    const k = `${pl.lat.toFixed(2)},${pl.lng.toFixed(2)}`;
+    if (!points.has(k) && points.size >= MAX_RAIN_POINTS) continue;
+    (points.get(k) || points.set(k, []).get(k)).push({ s, pl });
+  }
+  const keys = [...points.keys()];
+  const stmts = [];
+  const seenKeys = [];
+  for (let i = 0; i < keys.length; i += 100) {
+    const chunk = keys.slice(i, i + 100);
+    const q = new URLSearchParams({ latitude: chunk.map((k) => k.split(",")[0]).join(","), longitude: chunk.map((k) => k.split(",")[1]).join(","),
+      minutely_15: "rain", forecast_minutely_15: "5", timezone: "GMT", precipitation_unit: "inch" });
+    const r = await fetch(`${OPEN_METEO}?${q}`, { headers: { "User-Agent": UA } });
+    if (!r.ok) throw new Error(`Open-Meteo HTTP ${r.status}`);
+    let j = await r.json();
+    if (!Array.isArray(j)) j = [j];
+    chunk.forEach((k, n) => {
+      const m = j[n]?.minutely_15;
+      if (!m?.time?.length) return;
+      const rain = m.rain || [];
+      // Slot 0 is the 15 minutes ending at the current quarter hour (already falling); 1–4 are the next hour.
+      if ((rain[0] ?? 0) >= HEAVY_IN_15) return;
+      const at = rain.findIndex((v, idx) => idx >= 1 && idx <= 4 && v >= HEAVY_IN_15);
+      if (at < 0) return;
+      // Each slot's time is the END of its 15 minutes, so the rain can start up to 15 minutes earlier.
+      const mins = Math.max(0, Math.round((Date.parse(`${m.time[at]}Z`) - 15 * 60e3 - now) / 300e3) * 5);
+      const amt = Math.max(...rain.slice(1, 5));
+      for (const { s, pl } of points.get(k)) {
+        const key = `${s.id}|${pl.lat},${pl.lng}`;
+        seenKeys.push(key);
+        const [title, text] = rainText(s.lang, pl.name, mins, amt);
+        stmts.push({ key, sql: env.DB.prepare("INSERT INTO inbox (sub_id, title, body, url, tag, created) VALUES (?, ?, ?, ?, ?, ?)")
+          .bind(s.id, title, text, `/#at=${pl.lat},${pl.lng}`, `rain-${pl.lat},${pl.lng}`, now) });
+      }
+    });
+  }
+  if (!seenKeys.length) return [];
+  // Drop places messaged in the last 3 hours, then remember the rest.
+  const recent = new Set();
+  for (let i = 0; i < seenKeys.length; i += 90) {
+    const part = seenKeys.slice(i, i + 90);
+    const { results } = await env.DB.prepare(`SELECT key FROM rainseen WHERE at > ? AND key IN (${part.map(() => "?").join(",")})`).bind(now - RAIN_QUIET_MS, ...part).all();
+    for (const x of results) recent.add(x.key);
+  }
+  const out = [];
+  for (const st of stmts) {
+    if (recent.has(st.key)) continue;
+    recent.add(st.key);
+    out.push(st.sql, env.DB.prepare("INSERT OR REPLACE INTO rainseen (key, at) VALUES (?, ?)").bind(st.key, now));
+  }
+  return out;
+}
+
 async function checkAlertsInner(env) {
   await schema(env.DB);
   const now = Date.now();
+  // Heavy rain: on the 2nd minute of each quarter hour (Open-Meteo's 15-minute forecast updates then).
+  if (new Date(now).getUTCMinutes() % 15 === 2) {
+    const subs = (await env.DB.prepare("SELECT id, places, kinds, lang FROM subs").all()).results.map((s) => ({ ...s, places: JSON.parse(s.places), kinds: JSON.parse(s.kinds) }));
+    const rainStmts = await checkRain(env, subs, now).catch((e) => { console.log("rain check", e?.message); return []; });
+    for (let i = 0; i < rainStmts.length; i += 50) await env.DB.batch(rainStmts.slice(i, i + 50));
+  }
   // Every state (Phase 19): one nationwide request for just the warning types people can subscribe to.
   const q = `${NWS}?status=actual&message_type=alert&event=${encodeURIComponent(ALL_EVENTS.join(","))}`;
   const r = await fetch(q, { headers: { Accept: "application/geo+json", "User-Agent": UA } });
@@ -254,6 +337,7 @@ async function checkAlertsInner(env) {
     await env.DB.batch([
       env.DB.prepare("DELETE FROM seen WHERE at < ?").bind(now - 2 * 864e5),
       env.DB.prepare("DELETE FROM inbox WHERE created < ?").bind(now - 2 * 864e5),
+      env.DB.prepare("DELETE FROM rainseen WHERE at < ?").bind(now - 864e5),
     ]);
   }
   return sent;

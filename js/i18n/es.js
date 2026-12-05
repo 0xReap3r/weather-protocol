@@ -404,9 +404,11 @@ export const ES = {
   "California Geological Survey · Cal OES": "Servicio Geológico de California · Cal OES", "Washington Geological Survey (DNR)": "Servicio Geológico de Washington (DNR)",
   "Alaska Division of Geological & Geophysical Surveys": "División de Estudios Geológicos y Geofísicos de Alaska",
   "Tsunami zones layer for California, Oregon, Washington and Alaska, from each state's official tsunami maps.": "Capa Zonas de tsunami para California, Oregón, Washington y Alaska, con los mapas oficiales de tsunami de cada estado.",
-  "Get alerts for this spot? We'll notify this device when a tornado or flood warning covers it.": "¿Recibir alertas para este lugar? Le avisaremos en este dispositivo cuando un aviso de tornado o inundación lo cubra.",
+  "Get alerts for this spot? We'll notify this device when a tornado or flood warning covers it, or heavy rain is about to start.": "¿Recibir alertas para este lugar? Le avisaremos en este dispositivo cuando un aviso de tornado o inundación lo cubra, o cuando esté por empezar una lluvia fuerte.",
+  "Heavy rain starting in the next hour (forecast)": "Lluvia fuerte que empieza en la próxima hora (pronóstico)",
   "Alerts for this spot": "Alertas para este lugar", "Not now": "Ahora no",
   "After you use Near me or save a place, StormFront offers to turn on alerts for that spot in one tap.": "Después de usar Cerca de mí o guardar un lugar, StormFront le ofrece activar alertas para ese lugar con un toque.",
+  "Smoother rain radar: frames now fade into each other instead of jumping. New alert type: heavy rain starting at one of your places within the next hour.": "Radar de lluvia más fluido: los cuadros ahora se funden en lugar de saltar. Nuevo tipo de alerta: lluvia fuerte que empieza en uno de sus lugares en la próxima hora.",
   "Lake levels aren't loading right now.": "Los niveles de los lagos no están cargando ahora.", "Loading lakes…": "Cargando lagos…",
   "Daily levels from the Texas Water Development Board. A lake above full is holding flood water; follow the river authority and NWS for releases downstream.":
     "Niveles diarios de la Junta de Desarrollo de Agua de Texas. Un lago por encima de su nivel lleno retiene agua de inundación; siga a la autoridad del río y al NWS sobre descargas río abajo.",
@@ -593,7 +595,7 @@ export const ES = {
   "Use Near me first": "Use primero Cerca de mí",
   "Couldn't save on this device. Private browsing can block it.": "No se pudo guardar en este dispositivo. La navegación privada puede impedirlo.",
   "Alerts on this device": "Alertas en este dispositivo", "Alerts for My places": "Alertas para Mis lugares",
-  "Get a notification when an NWS warning covers one of your places, even with the map closed.": "Reciba una notificación cuando un aviso del NWS cubra uno de sus lugares, aunque el mapa esté cerrado.",
+  "Get a notification when an NWS warning covers one of your places or heavy rain is about to start there, even with the map closed.": "Reciba una notificación cuando un aviso del NWS cubra uno de sus lugares o esté por empezar una lluvia fuerte allí, aunque el mapa esté cerrado.",
   "Turn on alerts": "Activar alertas", "Turn off": "Desactivar", "Send a test": "Enviar una prueba", "off": "desactivadas", "on": "activadas",
   "Alerts are on for your places.": "Las alertas están activadas para sus lugares.", "Alerts are off on this device.": "Las alertas están desactivadas en este dispositivo.",
   "Notifications are blocked for this site. Allow them in your browser or phone settings, then come back.":
@@ -916,7 +918,7 @@ const ev = (s) => ES_EVENTS[s] || s;
 export const ES_PATTERNS = [
   // Every state (Phase 19): sentences that name the picked state. "@S" stands for any state name.
   SP("^All of @S$", (m) => `Todo ${ste(m[1])}`),
-  [/^Get alerts for (.+)\? We'll notify this device when a tornado or flood warning covers it\.$/, (m) => `¿Recibir alertas para ${m[1]}? Le avisaremos en este dispositivo cuando un aviso de tornado o inundación lo cubra.`],
+  [/^Get alerts for (.+)\? We'll notify this device when a tornado or flood warning covers it, or heavy rain is about to start\.$/, (m) => `¿Recibir alertas para ${m[1]}? Le avisaremos en este dispositivo cuando un aviso de tornado o inundación lo cubra, o cuando esté por empezar una lluvia fuerte.`],
   [/^Alerts are on for (.+)\. Change which warnings in My places\.$/, (m) => `Las alertas están activadas para ${m[1]}. Elija qué avisos en Mis lugares.`],
   [/^Tsunami zones turned on — (.+) is in effect\.$/, (m) => `Zonas de tsunami activadas: ${m[1]} vigente.`],
   SP("^Evacuation routes aren't drawn for @S\\. See the state's official map:$", (m) => `Las rutas de evacuación de ${ste(m[1])} no se muestran en el mapa. Vea el mapa oficial del estado:`),
